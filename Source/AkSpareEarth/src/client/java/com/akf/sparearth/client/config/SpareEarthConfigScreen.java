@@ -1,0 +1,174 @@
+package com.akf.sparearth.client.config;
+
+import com.akf.sparearth.ModConstants;
+import com.akf.sparearth.config.ConfigManager;
+import com.akf.sparearth.config.DeletionTiming;
+import com.akf.sparearth.config.SpareEarthConfig;
+import com.akf.sparearth.world.ResourceWorldManager;
+import dev.isxander.yacl3.api.ConfigCategory;
+import dev.isxander.yacl3.api.LabelOption;
+import dev.isxander.yacl3.api.Option;
+import dev.isxander.yacl3.api.OptionDescription;
+import dev.isxander.yacl3.api.YetAnotherConfigLib;
+import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
+import dev.isxander.yacl3.api.controller.IntegerFieldControllerBuilder;
+import dev.isxander.yacl3.api.controller.StringControllerBuilder;
+import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.network.chat.Component;
+
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/**
+ * YACL で設定画面を組み立てる（詳細設計 11.4）。YACL のクラスを参照するのはこのクラスだけ。
+ * 文言は日本語。翻訳キー（config.ak-spare-earth.*）と日本語の文の組で作る（詳細設計 12.2）。
+ */
+public final class SpareEarthConfigScreen {
+	private SpareEarthConfigScreen() {
+	}
+
+	private static Component t(String key, String japanese) {
+		return Component.translatableWithFallback("config." + ModConstants.MOD_ID + "." + key, japanese);
+	}
+
+	public static Screen create(Screen parent) {
+		SpareEarthConfig defaults = new SpareEarthConfig();
+		SpareEarthConfig edit = ConfigManager.get().copy();
+
+		ConfigCategory.Builder deletion = ConfigCategory.createBuilder()
+				.name(t("category.deletion", "削除タイミング"));
+		ConfigCategory.Builder entry = ConfigCategory.createBuilder()
+				.name(t("category.entry", "入場・滞在時間"));
+		ConfigCategory.Builder guard = ConfigCategory.createBuilder()
+				.name(t("category.guard", "強制転送・リスポーン"));
+		ConfigCategory.Builder other = ConfigCategory.createBuilder()
+				.name(t("category.other", "その他"));
+
+		if (isConnectedToRemoteServer()) {
+			Component warning = t("remote_warning",
+					"この画面はこのパソコンの設定を変更します。サーバーの設定は変わりません。").copy().withStyle(ChatFormatting.YELLOW);
+			deletion.option(LabelOption.create(warning));
+		}
+
+		// ---- 削除タイミング ----
+		deletion.option(Option.<DeletionTiming>createBuilder()
+				.name(t("deletionTiming", "削除タイミング"))
+				.description(OptionDescription.of(t("deletionTiming.desc",
+						"ON_EMPTY：全員いなくなってから / ON_SERVER_STOP：サーバー停止時 / INTERVAL：一定時間ごと / DAILY：毎日決まった時刻 / MANUAL：コマンドだけ")))
+				.binding(defaults.deletionTiming, () -> edit.deletionTiming, v -> edit.deletionTiming = v)
+				.controller(opt -> EnumControllerBuilder.create(opt).enumClass(DeletionTiming.class))
+				.build());
+		deletion.option(intOption("emptyGraceSeconds", "全員いなくなってから削除するまでの秒数",
+				"ON_EMPTY のとき、資源ワールドから全員いなくなってから削除するまでの秒数",
+				0, 3600, defaults.emptyGraceSeconds, () -> edit.emptyGraceSeconds, v -> edit.emptyGraceSeconds = v));
+		deletion.option(intOption("intervalMinutes", "リセット間隔（分）",
+				"INTERVAL のときのリセット間隔（分、実時間）",
+				5, 525600, defaults.intervalMinutes, () -> edit.intervalMinutes, v -> edit.intervalMinutes = v));
+		deletion.option(Option.<String>createBuilder()
+				.name(t("dailyResetTime", "毎日のリセット時刻"))
+				.description(OptionDescription.of(t("dailyResetTime.desc",
+						"DAILY のときのリセット時刻（HH:mm、サーバーのローカル時刻）。読めない値は保存されません")))
+				.binding(defaults.dailyResetTime, () -> edit.dailyResetTime, v -> {
+					if (SpareEarthConfig.parseTime(v) != null) {
+						edit.dailyResetTime = v.trim();
+					}
+				})
+				.controller(StringControllerBuilder::create)
+				.build());
+		deletion.option(intOption("warningSeconds", "削除予告を始める秒数",
+				"INTERVAL / DAILY のとき、削除の何秒前から予告するか（0 で予告しない）",
+				0, 3600, defaults.warningSeconds, () -> edit.warningSeconds, v -> edit.warningSeconds = v));
+		deletion.option(boolOption("regenerateImmediately", "削除のすぐ後に次の世代を作る",
+				"オフなら、次に誰かが入場するときに作る",
+				defaults.regenerateImmediately, () -> edit.regenerateImmediately, v -> edit.regenerateImmediately = v));
+
+		// ---- 入場・滞在時間 ----
+		entry.option(intOption("stayLimitMinutes", "滞在時間の制限（分）",
+				"資源ワールドに一度に滞在できる時間（分、実時間）。過ぎると帰還ポイントへ戻される。0 で制限しない",
+				0, 1440, defaults.stayLimitMinutes, () -> edit.stayLimitMinutes, v -> edit.stayLimitMinutes = v));
+		entry.option(intOption("enterCooldownSeconds", "入場のクールダウン（秒）",
+				"一度入場してから次に入場できるまでの秒数",
+				0, 86400, defaults.enterCooldownSeconds, () -> edit.enterCooldownSeconds, v -> edit.enterCooldownSeconds = v));
+		entry.option(intOption("enterPermissionLevel", "入場に必要な権限レベル",
+				"/akspareearth enter に必要な権限レベル（0〜4）。ソロプレイでは関係ない",
+				0, 4, defaults.enterPermissionLevel, () -> edit.enterPermissionLevel, v -> edit.enterPermissionLevel = v));
+
+		// ---- 強制転送・リスポーン ----
+		guard.option(boolOption("allowSetRespawnInResourceWorld", "資源ワールドでリスポーン地点を設定できる",
+				"資源ワールドのベッド・リスポーンアンカーでリスポーン地点を設定できるようにする",
+				defaults.allowSetRespawnInResourceWorld, () -> edit.allowSetRespawnInResourceWorld,
+				v -> edit.allowSetRespawnInResourceWorld = v));
+		guard.option(boolOption("sleepSkipsNight", "資源ワールドで 1 人でも寝たら朝にする",
+				"オフなら、資源ワールドで寝ることはできるが夜は明けない。時間はサーバー全体で 1 つなので、現世も朝になる",
+				defaults.sleepSkipsNight, () -> edit.sleepSkipsNight, v -> edit.sleepSkipsNight = v));
+
+		// ---- その他 ----
+		other.option(intOption("worldBorderDiameter", "ワールドボーダーの直径",
+				"資源ワールドのワールドボーダーの直径（ブロック）。次の世代から反映される",
+				1000, 59999968, defaults.worldBorderDiameter, () -> edit.worldBorderDiameter, v -> edit.worldBorderDiameter = v));
+		other.option(boolOption("allowPortals", "資源ワールドでポータルを使える",
+				"オフなら、資源ワールドのネザーポータル・エンドポータルに入っても移動しない",
+				defaults.allowPortals, () -> edit.allowPortals, v -> edit.allowPortals = v));
+		other.option(boolOption("announceSeed", "作成時にシード値をチャットに出す",
+				"世代を作ったときにシード値をチャットに出す（ログには常に出る）",
+				defaults.announceSeed, () -> edit.announceSeed, v -> edit.announceSeed = v));
+		other.option(boolOption("disableJourneyMap", "資源ワールドで JourneyMap の地図を使えなくする",
+				"JourneyMap のサーバー設定に、資源ワールドの地図・ミニマップを無効にする値を書き込む。オフにしても書き込んだ値は戻さない",
+				defaults.disableJourneyMap, () -> edit.disableJourneyMap, v -> edit.disableJourneyMap = v));
+
+		return YetAnotherConfigLib.createBuilder()
+				.title(t("title", "AK Spare Earth の設定"))
+				.category(deletion.build())
+				.category(entry.build())
+				.category(guard.build())
+				.category(other.build())
+				.save(() -> save(edit))
+				.build()
+				.generateScreen(parent);
+	}
+
+	private static Option<Integer> intOption(String key, String name, String desc, int min, int max, int def,
+											 Supplier<Integer> getter, Consumer<Integer> setter) {
+		return Option.<Integer>createBuilder()
+				.name(t(key, name))
+				.description(OptionDescription.of(t(key + ".desc", desc)))
+				.binding(def, getter, setter)
+				.controller(opt -> IntegerFieldControllerBuilder.create(opt).range(min, max))
+				.build();
+	}
+
+	private static Option<Boolean> boolOption(String key, String name, String desc, boolean def,
+											  Supplier<Boolean> getter, Consumer<Boolean> setter) {
+		return Option.<Boolean>createBuilder()
+				.name(t(key, name))
+				.description(OptionDescription.of(t(key + ".desc", desc)))
+				.binding(def, getter, setter)
+				.controller(TickBoxControllerBuilder::create)
+				.build();
+	}
+
+	/** マルチプレイのサーバー（専用サーバー・他人の LAN ワールド）に接続しているか。 */
+	private static boolean isConnectedToRemoteServer() {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.level != null && mc.getSingleplayerServer() == null;
+	}
+
+	/** 設定ファイルに書き込み、ソロプレイ中なら内蔵サーバーのスレッドで再読み込みと同じ処理をする（詳細設計 11.4.5）。 */
+	private static void save(SpareEarthConfig edit) {
+		SpareEarthConfig old = ConfigManager.get().copy();
+		ConfigManager.saveAndApply(edit);
+		IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
+		if (server != null) {
+			server.execute(() -> {
+				ResourceWorldManager manager = ResourceWorldManager.get(server);
+				if (manager != null) {
+					manager.onConfigReloaded(old);
+				}
+			});
+		}
+	}
+}

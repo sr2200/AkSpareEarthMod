@@ -1,0 +1,99 @@
+package com.akf.sparearth.data;
+
+import com.akf.sparearth.ModConstants;
+import com.akf.sparearth.player.EntryPoint;
+import com.akf.sparearth.player.ReturnKind;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import org.jspecify.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * 資源ワールドの永続データ（詳細設計 10章）。
+ * ワールド全体の保存領域（server.getDataStorage()）に data/ak-spare-earth/state.dat として保存する。
+ * 値を変えたら必ず setDirty() を呼ぶ。
+ */
+public final class ResourceWorldState extends SavedData {
+	public static final Codec<ResourceWorldState> CODEC = RecordCodecBuilder.create(i -> i.group(
+			Codec.LONG.optionalFieldOf("generation", 0L).forGetter(s -> s.generation),
+			WorldStatus.CODEC.optionalFieldOf("status", WorldStatus.NONE).forGetter(s -> s.status),
+			Codec.LONG.optionalFieldOf("seed", 0L).forGetter(s -> s.seed),
+			Codec.LONG.optionalFieldOf("createdAt", 0L).forGetter(s -> s.createdAt),
+			Codec.LONG.optionalFieldOf("deleteAt", 0L).forGetter(s -> s.deleteAt),
+			Codec.LONG.optionalFieldOf("nextSeed").forGetter(s -> Optional.ofNullable(s.nextSeed)),
+			BlockPos.CODEC.optionalFieldOf("spawnPos").forGetter(s -> Optional.ofNullable(s.spawnPos)),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, ReturnKind.CODEC).optionalFieldOf("pendingNotify", Map.of())
+					.forGetter(s -> s.pendingNotify),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, EntryPoint.CODEC).optionalFieldOf("entryPoints", Map.of())
+					.forGetter(s -> s.entryPoints),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("lastEntry", Map.of())
+					.forGetter(s -> s.lastEntry)
+	).apply(i, ResourceWorldState::new));
+
+	public static final SavedDataType<ResourceWorldState> TYPE = new SavedDataType<>(
+			ModConstants.id("state"),
+			ResourceWorldState::new,
+			CODEC,
+			null);
+
+	/** 今の世代番号（0 = まだ作ったことがない）。 */
+	public long generation;
+	public WorldStatus status = WorldStatus.NONE;
+	/** 今の世代のシード値。 */
+	public long seed;
+	/** 作成日時（エポックミリ秒）。 */
+	public long createdAt;
+	/** 削除予定時刻（エポックミリ秒。INTERVAL / DAILY のときだけ。それ以外は 0）。 */
+	public long deleteAt;
+	/** reset &lt;seed&gt; で指定された、次の世代のシード値。使ったら消す。 */
+	public @Nullable Long nextSeed;
+	/** 資源ワールドの出現位置。 */
+	public @Nullable BlockPos spawnPos;
+	/** 次のログインで通知する人と、戻った先の種類。 */
+	public final Map<UUID, ReturnKind> pendingNotify;
+	/** 入場地点（今、資源ワールドにいる人の分だけ）。 */
+	public final Map<UUID, EntryPoint> entryPoints;
+	/** クールダウン用の最終入場時刻（エポックミリ秒）。 */
+	public final Map<UUID, Long> lastEntry;
+
+	public ResourceWorldState() {
+		this.pendingNotify = new HashMap<>();
+		this.entryPoints = new HashMap<>();
+		this.lastEntry = new HashMap<>();
+	}
+
+	private ResourceWorldState(long generation, WorldStatus status, long seed, long createdAt, long deleteAt,
+							   Optional<Long> nextSeed, Optional<BlockPos> spawnPos,
+							   Map<UUID, ReturnKind> pendingNotify, Map<UUID, EntryPoint> entryPoints,
+							   Map<UUID, Long> lastEntry) {
+		this.generation = generation;
+		this.status = status;
+		this.seed = seed;
+		this.createdAt = createdAt;
+		this.deleteAt = deleteAt;
+		this.nextSeed = nextSeed.orElse(null);
+		this.spawnPos = spawnPos.orElse(null);
+		this.pendingNotify = new HashMap<>(pendingNotify);
+		this.entryPoints = new HashMap<>(entryPoints);
+		this.lastEntry = new HashMap<>(lastEntry);
+	}
+
+	public static ResourceWorldState get(MinecraftServer server) {
+		return server.getDataStorage().computeIfAbsent(TYPE);
+	}
+
+	/** クラッシュに備えて、すぐ保存する（状態を DELETING にしたときなど）。 */
+	public void saveNow(MinecraftServer server) {
+		setDirty();
+		server.getDataStorage().scheduleSave();
+	}
+}

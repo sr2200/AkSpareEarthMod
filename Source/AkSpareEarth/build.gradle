@@ -3,12 +3,63 @@ plugins {
 	id 'maven-publish'
 }
 
+// ---- バージョンの自動更新 ----
+// ./gradlew build           : パッチを上げる（0.0.1 → 0.0.2）
+// ./gradlew prereleaseBuild : マイナーを上げてパッチを 0 にする（0.1.5 → 0.2.0）
+// 上げたバージョンでビルドし、成功したときだけ gradle.properties の version を書き換える。
+// それ以外のタスク（runClient など）ではバージョンを変えない。
+def requestedTasks = gradle.startParameter.taskNames.collect { it.tokenize(':').last() }
+def bumpType = requestedTasks.contains('prereleaseBuild') ? 'minor'
+		: requestedTasks.contains('build') ? 'patch'
+		: null
+
+if (bumpType != null) {
+	def matcher = (project.version.toString() =~ /^(\d+)\.(\d+)\.(\d+)$/)
+	if (!matcher.matches()) {
+		throw new GradleException("gradle.properties の version が「メジャー.マイナー.パッチ」の形式ではない: ${project.version}")
+	}
+	int major = matcher.group(1) as int
+	int minor = matcher.group(2) as int
+	int patch = matcher.group(3) as int
+	version = bumpType == 'minor' ? "${major}.${minor + 1}.0" : "${major}.${minor}.${patch + 1}"
+}
+
+def newVersion = project.version.toString()
+def propertiesFile = file('gradle.properties')
+
+tasks.register('prereleaseBuild') {
+	group = 'build'
+	description = 'マイナーバージョンを上げてビルドする（プレリリース用）。'
+	dependsOn 'build'
+}
+
+tasks.named('build') {
+	doLast {
+		if (bumpType == null) {
+			return
+		}
+		def text = propertiesFile.getText('UTF-8')
+		propertiesFile.write(text.replaceFirst(/(?m)^version=.*$/, "version=${newVersion}"), 'UTF-8')
+		println "バージョンを ${newVersion} に更新した"
+	}
+}
+
 repositories {
 	// Add repositories to retrieve artifacts from in here.
 	// You should only use this when depending on other mods because
 	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
 	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
 	// for more information about repositories.
+	maven { url = 'https://maven.terraformersmc.com/releases/' }   // Mod Menu
+	maven { url = 'https://maven.isxander.dev/releases/' }         // YetAnotherConfigLib
+	exclusiveContent {                                              // JourneyMap API
+		forRepository { maven { url = 'https://maven.blamejared.com/' } }
+		filter { includeGroup 'info.journeymap' }
+	}
+	exclusiveContent {                                              // JourneyMap（Modrinth）
+		forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+		filter { includeGroup 'maven.modrinth' }
+	}
 }
 
 loom {
@@ -29,6 +80,18 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// 設定画面（詳細設計 11.4）。どちらも任意依存なので、コンパイルにだけ使い、配布物には入れない。
+	// localRuntime は開発用クライアント（runClient）で試すときだけ使われる。
+	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	compileOnly "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+	localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+	localRuntime "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+
+	// JourneyMap 連携（詳細設計 7.10）。任意依存。サーバー側の設定クラスを使うので、API ではなく本体をコンパイルに使う。
+	compileOnly "maven.modrinth:journeymap:${project.journeymap_version}"
+	compileOnly "info.journeymap:journeymap-api-fabric:${project.journeymap_api_version}"  // 本体に jar-in-jar で入っているが、コンパイル時には見えないため
+	localRuntime "maven.modrinth:journeymap:${project.journeymap_version}"
 }
 
 processResources {

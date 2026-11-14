@@ -1,0 +1,186 @@
+package com.akf.sparearth.player;
+
+import com.akf.sparearth.ModConstants;
+import com.akf.sparearth.config.ConfigManager;
+import com.akf.sparearth.text.Messages;
+import com.akf.sparearth.world.ResourceWorldManager;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.BossEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * 滞在時間の制限（基本設計 8.6、詳細設計 7.8）。
+ * 実時間で数え、ボスバーで残り時間を出す。保存しない（ログオフ・停止で必ず資源ワールドから出るため）。
+ */
+public final class StayTimer {
+	/** チャットで予告する残り秒数。 */
+	private static final int[] WARN_SECONDS = {600, 300, 60, 30};
+	/** 設定を変えたときに、最低限残す時間。 */
+	private static final long GRACE_ON_RELOAD_MS = 60_000L;
+
+	private static final class Stay {
+		final long enteredAt;
+		long deadline;
+		long lastWarnedSeconds = Long.MAX_VALUE;
+		final ServerBossEvent bar;
+
+		Stay(long enteredAt, long deadline, ServerBossEvent bar) {
+			this.enteredAt = enteredAt;
+			this.deadline = deadline;
+			this.bar = bar;
+		}
+	}
+
+	private final ResourceWorldManager manager;
+	/** 今、資源ワールドにいる人の分だけ。 */
+	private final Map<UUID, Stay> stays = new HashMap<>();
+
+	public StayTimer(ResourceWorldManager manager) {
+		this.manager = manager;
+	}
+
+	private static long limitMs() {
+		return ConfigManager.get().stayLimitMinutes * 60_000L;
+	}
+
+	// ---- 数え始め・数え終わり ----
+
+	public void start(ServerPlayer player) {
+		stop(player);
+		if (ConfigManager.get().stayLimitMinutes <= 0) {
+			return;  // 制限なし
+		}
+		long now = System.currentTimeMillis();
+		ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Messages.stayBar(""),
+				BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
+		bar.setDarkenScreen(false);
+		bar.setPlayBossMusic(false);
+		bar.setCreateWorldFog(false);
+		Stay stay = new Stay(now, now + limitMs(), bar);
+		stays.put(player.getUUID(), stay);
+		updateBar(stay, now);
+		bar.addPlayer(player);
+	}
+
+	public void stop(ServerPlayer player) {
+		Stay stay = stays.remove(player.getUUID());
+		if (stay != null) {
+			stay.bar.removeAllPlayers();
+		}
+	}
+
+	/** SERVER_STOPPING：全員のボスバーを消す。 */
+	public void clearAll() {
+		for (Stay stay : stays.values()) {
+			stay.bar.removeAllPlayers();
+		}
+		stays.clear();
+	}
+
+	/** 残りミリ秒。数えていなければ -1。 */
+	public long remainingMs(ServerPlayer player) {
+		Stay stay = stays.get(player.getUUID());
+		return stay == null ? -1 : Math.max(0, stay.deadline - System.currentTimeMillis());
+	}
+
+	// ---- 1 秒ごとの判定（詳細設計 7.8.3） ----
+
+	public void tickSecond() {
+		if (ConfigManager.get().stayLimitMinutes <= 0) {
+			if (!stays.isEmpty()) {
+				clearAll();
+			}
+			return;
+		}
+		long now = System.currentTimeMillis();
+		Iterator<Map.Entry<UUID, Stay>> it = stays.entrySet().iterator();
+		java.util.List<ServerPlayer> timedOut = new ArrayList<>();
+		while (it.hasNext()) {
+			Map.Entry<UUID, Stay> e = it.next();
+			Stay stay = e.getValue();
+			ServerPlayer player = manager.server().getPlayerList().getPlayer(e.getKey());
+			if (player == null || !ModConstants.isResourceLevel(player.level())) {
+				// 取りこぼしの片付け
+				stay.bar.removeAllPlayers();
+				it.remove();
+				continue;
+			}
+			if (player.isDeadOrDying()) {
+				continue;  // 死亡画面の間は待つ（リスポーンで止まる）
+			}
+			long remaining = (long) Math.ceil((stay.deadline - now) / 1000.0);
+			if (remaining <= 0) {
+				stay.bar.removeAllPlayers();
+				it.remove();
+				timedOut.add(player);
+				continue;
+			}
+			updateBar(stay, now);
+			long warn = -1;
+			long limitSeconds = limitMs() / 1000;
+			for (int w : WARN_SECONDS) {
+				if (w >= remaining && w < stay.lastWarnedSeconds && w < limitSeconds) {
+					warn = w;
+				}
+			}
+			if (warn > 0) {
+				stay.lastWarnedSeconds = warn;
+				player.sendSystemMessage(Messages.stayWarning(Messages.formatWarning(warn)));
+			}
+		}
+		// 転送すると AFTER_PLAYER_CHANGE_LEVEL で stays が変わるので、回し終わってから行う
+		for (ServerPlayer player : timedOut) {
+			manager.entryService().leave(player, LeaveReason.TIME_LIMIT);
+		}
+	}
+
+	private void updateBar(Stay stay, long now) {
+		long remainingMs = Math.max(0, stay.deadline - now);
+		long total = Math.max(1, stay.deadline - stay.enteredAt);
+		stay.bar.setName(Messages.stayBar(Messages.formatDuration((remainingMs + 999) / 1000)));
+		stay.bar.setProgress(Math.clamp((float) remainingMs / total, 0f, 1f));
+		stay.bar.setColor(remainingMs < 60_000L ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.GREEN);
+	}
+
+	// ---- 設定を変えたとき（詳細設計 7.8.4） ----
+
+	public void onConfigReload(int oldLimitMinutes) {
+		int newLimit = ConfigManager.get().stayLimitMinutes;
+		if (newLimit <= 0) {
+			clearAll();
+			return;
+		}
+		if (oldLimitMinutes <= 0) {
+			// 制限なしから変えた：今いる人を、変えた時点から数え始める
+			ServerLevel level = manager.level();
+			if (level != null) {
+				for (ServerPlayer player : new ArrayList<>(level.players())) {
+					start(player);
+				}
+			}
+			return;
+		}
+		long now = System.currentTimeMillis();
+		for (Map.Entry<UUID, Stay> e : stays.entrySet()) {
+			Stay stay = e.getValue();
+			long deadline = stay.enteredAt + newLimit * 60_000L;
+			if (deadline < now + GRACE_ON_RELOAD_MS) {
+				deadline = now + GRACE_ON_RELOAD_MS;
+				ServerPlayer player = manager.server().getPlayerList().getPlayer(e.getKey());
+				if (player != null) {
+					player.sendSystemMessage(Messages.stayLimitChanged());
+				}
+			}
+			stay.deadline = deadline;
+			stay.lastWarnedSeconds = Long.MAX_VALUE;
+			updateBar(stay, now);
+		}
+	}
+}

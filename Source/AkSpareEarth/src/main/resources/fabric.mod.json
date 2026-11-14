@@ -3,36 +3,36 @@
 	"id": "ak-spare-earth",
 	"version": "${version}",
 	"name": "AK Spare Earth",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "資源採集専用の使い捨てワールド（資源ワールド）を、実行中に新しいディメンションとして作ります。",
 	"authors": [
-		"Me!"
+		"akf"
 	],
-	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
-	},
 	"license": "CC0-1.0",
 	"icon": "assets/ak-spare-earth/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"com.example.AKSpareEarth"
+			"com.akf.sparearth.AKSpareEarth"
 		],
 		"client": [
-			"com.example.client.AKSpareEarthClient"
+			"com.akf.sparearth.client.AKSpareEarthClient"
+		],
+		"modmenu": [
+			"com.akf.sparearth.client.config.ModMenuIntegration"
 		]
 	},
 	"mixins": [
-		"ak-spare-earth.mixins.json",
-		{
-			"config": "ak-spare-earth.client.mixins.json",
-			"environment": "client"
-		}
+		"ak-spare-earth.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.3",
 		"java": ">=25",
 		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*",
+		"yet_another_config_lib_v3": "*",
+		"journeymap": "*"
 	}
 }

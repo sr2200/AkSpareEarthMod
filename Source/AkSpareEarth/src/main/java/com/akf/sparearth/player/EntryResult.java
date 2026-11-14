@@ -1,0 +1,12 @@
+package com.akf.sparearth.player;
+
+/** 入場の結果（詳細設計 6.1）。OK は「受け付けた」という意味（出現位置の決定が非同期のため）。 */
+public enum EntryResult {
+	OK,
+	ALREADY_INSIDE,
+	PREPARING,
+	DELETING,
+	COOLDOWN,
+	NO_PERMISSION,
+	FAILED
+}

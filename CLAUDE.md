@@ -1,0 +1,80 @@
+# CLAUDE.md
+
+## 基本ルール
+
+- ユーザーへの回答・説明は**日本語**で書く。
+- 設計書も日本語で書く。文体は既存の設計書に合わせる（です・ます調ではなく「〜する」「〜にする」の常体、短い文、表を多用）。
+
+## プロジェクト概要
+
+AK Spare Earth：資源採集専用の使い捨てワールド（資源ワールド）を、実行中に新しいディメンションとして作る Minecraft の Fabric Mod。
+
+- Minecraft Java Edition 26.3 / Fabric Loader 0.20.1 以上 / Fabric API 0.166.2+26.3 / Java 25
+- Mod ID：`ak-spare-earth`
+- 主な対象はソロプレイ。マルチプレイ（専用サーバー・LAN 公開）でも動くようにする。処理はすべてサーバー側。
+
+## 現在の状態
+
+- **実装中**。[Docs/設計書.md](Docs/設計書.md) 14章の手順 1〜7 と設定画面（Mod Menu 21.0.1・YACL 3.9.7+26.3）のコード（`com.akf.sparearth`）は書いてあり、コンパイルは通る。
+- 開発用サーバー（プレイヤー無し）で、生成・シード値の差し替え・`reset <seed>`・削除・停止時の削除・起動時の片付けは確認済み。**プレイヤーを使うテスト（入退場・強制転送・滞在時間・睡眠など）と設定画面はまだ確認していない**。
+- 開発用サーバーの試験：`run/config/ak-spare-earth.json` を `MANUAL` + `regenerateImmediately: true` にし、コマンドを標準入力から流す（`sh commands.sh | gradle runServer`）。専用サーバーは誰もいないと 60 秒で tick を止めるので注意。
+- コンパイルだけ確かめるときは `gradle compileJava compileClientJava` を使う（`build` はバージョンを上げてしまう）。
+
+## ディレクトリ構成
+
+| パス | 内容 |
+| --- | --- |
+| [Docs/設計書.md](Docs/設計書.md) | 基本設計（要件 R1〜R5、仕様、設定項目、コマンド、テスト T1〜） |
+| [Docs/詳細設計書.md](Docs/詳細設計書.md) | 詳細設計（クラス構成、使う API、処理の流れ、Mixin、テスト D1〜）。13章に基本設計からの変更点 |
+| `Source/AkSpareEarth/` | Gradle プロジェクト（Fabric Loom、`splitEnvironmentSourceSets` で main / client を分離） |
+
+## 設計書を編集するとき
+
+- 仕様を変えるときは、**基本設計と詳細設計の両方**を直し、関係する箇所（要件一覧、用語、設定項目 9.2、範囲 11.2、永続データ、コマンド、テスト項目、実装の進め方）もそろえる。
+- 詳細設計が基本設計と食い違う決定をした場合は、詳細設計書 13章「基本設計からの変更点」に追記する。
+- 新しい設定項目を足したら、基本設計 9.2（キー・型・デフォルト・説明）、詳細設計 11.2（範囲）、11.4.4（設定画面のカテゴリー）、必要なら 9.3（ソロプレイ向けのデフォルト）に入れる。
+- テスト番号は既存の続き番号にする（基本設計は T、詳細設計は D）。
+
+## 決まっている主な仕様（詳細は設計書）
+
+- 実装方式は自前実装（Fantasy は使わない）。`ServerLevel` を実行中に作って `MinecraftServer.levels` に登録する。シード値は `ServerLevelMixin` で差し替える。
+- ディメンション ID は `ak-spare-earth:resource` で固定。世代は `ResourceWorldState`（SavedData）の世代番号で区別する。
+- 帰還ポイントは「入場地点 → リスポーン地点 → ワールドのスポーン地点」の順に、使えるものを選ぶ（`leave`・ログオフ・削除・滞在時間切れで共通）。
+- ログオフ時は `ServerPlayerEvents.LEAVE` で転送し、クラッシュ時の予備として `PrepareSpawnTaskMixin` でログイン位置を直す。
+- 滞在時間の制限は `stayLimitMinutes`（デフォルト 90、0 で無制限）。**実時間**で数え、保存しない。残り時間はボスバーで画面に出す。
+- コマンドは `/akspareearth`（別名なし）。本 Mod のコマンドは `ak` で始める。
+- 資源ワールドの地形は常に標準のオーバーワールド（現世がスーパーフラットでも使い回さない）。
+- 資源ワールドで 1 人でも寝たら朝にする（`sleepSkipsNight`、デフォルト true）。
+- levels マップの登録・登録解除は `LevelTaskQueue` で `END_SERVER_TICK` に回す（tick 中に変えると CME）。
+- メッセージは日本語だけ。`Messages` で `Component.translatableWithFallback(キー, 日本語)` として作り、言語ファイルは作らない。
+- 入場用ポータルは方式が未定（詳細設計書 12.1）。作るにはネザライトブロック 3 個以上を必要にする。
+- Mod Menu・YACL・JourneyMap は任意依存（無くても動く）。JourneyMap は、サーバー側の次元ごとの設定に資源ワールドの地図を無効にする値を書き込む（詳細設計書 7.10。内部クラスを使うので版が変わったら確認する）。
+- 未決定事項は `TODO.todo`（VS Code 拡張 TODO+ の形式）に残す。
+
+## Minecraft / Fabric の API を確認するとき
+
+26.x は難読化されていないので、Mojang の名前がそのまま使える。設計書に書く API 名は、推測ではなく jar を `javap` で調べて確認する。
+
+- Minecraft：`%USERPROFILE%\.gradle\caches\fabric-loom\26.3\minecraft-common.jar`
+- Fabric API の各モジュール：`%USERPROFILE%\.gradle\caches\modules-2\files-2.1\net.fabricmc.fabric-api\`
+- `javap` は PATH に無い。`C:\Program Files\Android\openjdk\jdk-21.0.8\bin\javap.exe` を使う。
+- 26.x では Fabric API の名前が変わっているものがある（例：`ServerEntityWorldChangeEvents` → `ServerEntityLevelChangeEvents`、`AFTER_PLAYER_CHANGE_WORLD` → `AFTER_PLAYER_CHANGE_LEVEL`）。
+
+## ビルド
+
+```sh
+cd Source/AkSpareEarth
+./gradlew build            # パッチを上げてビルド（0.0.1 → 0.0.2）。成果物は build/libs/
+./gradlew prereleaseBuild  # マイナーを上げてパッチを 0 にしてビルド（0.1.5 → 0.2.0）
+./gradlew runClient        # 開発用クライアントで起動
+./gradlew runServer        # 開発用サーバーで起動
+```
+
+- バージョンは `gradle.properties` の `version` で管理する。`build` / `prereleaseBuild` が成功したときだけ書き換わる（失敗したら変わらない）。それ以外のタスク（`runClient` など）では変わらない。
+- `gradle/wrapper/gradle-wrapper.jar` がリポジトリに無いため `./gradlew` は動かない。`%USERPROFILE%\.gradle\wrapper\dists\gradle-9.8.2-bin\<ハッシュ>\gradle-9.8.2\bin\gradle` を直接使う。
+
+- `.github/workflows/build.yml` は `Source/AkSpareEarth/` の下にあるため、リポジトリのルートから見た GitHub Actions としては動かない。
+
+## 注意
+
+- パッケージ名は `com.akf.sparearth`（テンプレートの `com.example` から変更）。`gradle.properties` の `group`、`fabric.mod.json` の説明・作者・連絡先もテンプレートのまま。
