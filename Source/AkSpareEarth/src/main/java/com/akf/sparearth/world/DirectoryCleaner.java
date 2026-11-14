@@ -61,7 +61,7 @@ public final class DirectoryCleaner {
 		return false;
 	}
 
-	/** パスがワールドフォルダの中の dimensions/ak-spare-earth/ の下にあるか。 */
+	/** パスがワールドフォルダの中の dimensions/ak_spare_earth/ の下にあるか。 */
 	static boolean isSafe(Path worldRoot, Path dir) {
 		Path root = worldRoot.toAbsolutePath().normalize();
 		Path base = root.resolve("dimensions").resolve(ModConstants.MOD_ID).normalize();

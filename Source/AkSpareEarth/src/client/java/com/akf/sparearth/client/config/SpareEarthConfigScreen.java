@@ -10,6 +10,8 @@ import dev.isxander.yacl3.api.LabelOption;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
+import com.akf.sparearth.client.portal.SparePortalClient;
+import dev.isxander.yacl3.api.controller.ColorControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerFieldControllerBuilder;
 import dev.isxander.yacl3.api.controller.StringControllerBuilder;
@@ -20,12 +22,13 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
 
+import java.awt.Color;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
  * YACL で設定画面を組み立てる（詳細設計 11.4）。YACL のクラスを参照するのはこのクラスだけ。
- * 文言は日本語。翻訳キー（config.ak-spare-earth.*）と日本語の文の組で作る（詳細設計 12.2）。
+ * 文言は日本語。翻訳キー（config.ak_spare_earth.*）と日本語の文の組で作る（詳細設計 12.2）。
  */
 public final class SpareEarthConfigScreen {
 	private SpareEarthConfigScreen() {
@@ -119,6 +122,15 @@ public final class SpareEarthConfigScreen {
 		other.option(boolOption("disableJourneyMap", "資源ワールドで JourneyMap の地図を使えなくする",
 				"JourneyMap のサーバー設定に、資源ワールドの地図・ミニマップを無効にする値を書き込む。オフにしても書き込んだ値は戻さない",
 				defaults.disableJourneyMap, () -> edit.disableJourneyMap, v -> edit.disableJourneyMap = v));
+		other.option(Option.<Color>createBuilder()
+				.name(t("portalColor", "入場用ポータルの色"))
+				.description(OptionDescription.of(t("portalColor.desc",
+						"ネザライトブロックとダイヤブロックで作った入場用ポータルの中と粒子の色。この項目は自分の画面だけに反映される（マルチプレイでも同じ）")))
+				.binding(new Color(defaults.portalRgb()),
+						() -> new Color(edit.portalRgb()),
+						v -> edit.portalColor = SpareEarthConfig.formatColor(v.getRGB()))
+				.controller(opt -> ColorControllerBuilder.create(opt).allowAlpha(false))
+				.build());
 
 		return YetAnotherConfigLib.createBuilder()
 				.title(t("title", "AK Spare Earth の設定"))
@@ -161,6 +173,9 @@ public final class SpareEarthConfigScreen {
 	private static void save(SpareEarthConfig edit) {
 		SpareEarthConfig old = ConfigManager.get().copy();
 		ConfigManager.saveAndApply(edit);
+		if (!old.portalColor.equalsIgnoreCase(ConfigManager.get().portalColor)) {
+			SparePortalClient.redraw();  // ポータルの色はクライアントで描き直す（詳細設計 11.3）
+		}
 		IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
 		if (server != null) {
 			server.execute(() -> {

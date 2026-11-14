@@ -6,6 +6,7 @@ import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.config.SpareEarthConfig;
 import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.data.WorldStatus;
+import com.akf.sparearth.portal.ReturnPortal;
 import com.akf.sparearth.text.Messages;
 import com.akf.sparearth.world.ResourceWorldManager;
 import net.minecraft.core.BlockPos;
@@ -135,6 +136,11 @@ public final class EntryService {
 		if (state.spawnPos == null) {
 			state.spawnPos = BlockPos.containing(pos);
 		}
+		// 帰還用ポータルを出現位置に作る（詳細設計 12.1）。世代ごとに 1 回だけ
+		if (state.returnPortal == null) {
+			state.returnPortal = ReturnPortal.build(level, state.spawnPos);
+			state.setDirty();
+		}
 
 		if (player.isPassenger()) {
 			player.stopRiding();
@@ -146,7 +152,10 @@ public final class EntryService {
 
 		player.teleport(new TeleportTransition(level, pos, Vec3.ZERO, player.getYRot(), player.getXRot(),
 				TeleportTransition.DO_NOTHING));
+		// 帰還用ポータルの中に出るので、一度ポータルから出るまで反応しないようにする
+		player.setPortalCooldown();
 		player.sendSystemMessage(Messages.enterNotice());
+		player.sendSystemMessage(Messages.returnPortalHint());
 	}
 
 	/** 足元が空気・液体なら、3×3 の石の足場を置く（基本設計 4.1 の 3）。 */
@@ -196,6 +205,9 @@ public final class EntryService {
 		state.setDirty();
 
 		player.teleport(result.transition());
+		// 入場用ポータルの中に戻ったとき、すぐまた入ってしまわないようにする（詳細設計 12.1）。
+		// ポータルの中にいる間はクールダウンが延び続けるので、一度ポータルから出るまで反応しない
+		player.setPortalCooldown();
 
 		if (reason.notifyOnNextLogin()) {
 			state.pendingNotify.put(player.getUUID(), result.kind());

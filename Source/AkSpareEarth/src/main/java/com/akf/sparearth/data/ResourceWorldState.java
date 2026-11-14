@@ -19,7 +19,7 @@ import java.util.UUID;
 
 /**
  * 資源ワールドの永続データ（詳細設計 10章）。
- * ワールド全体の保存領域（server.getDataStorage()）に data/ak-spare-earth/state.dat として保存する。
+ * ワールド全体の保存領域（server.getDataStorage()）に data/ak_spare_earth/state.dat として保存する。
  * 値を変えたら必ず setDirty() を呼ぶ。
  */
 public final class ResourceWorldState extends SavedData {
@@ -31,6 +31,7 @@ public final class ResourceWorldState extends SavedData {
 			Codec.LONG.optionalFieldOf("deleteAt", 0L).forGetter(s -> s.deleteAt),
 			Codec.LONG.optionalFieldOf("nextSeed").forGetter(s -> Optional.ofNullable(s.nextSeed)),
 			BlockPos.CODEC.optionalFieldOf("spawnPos").forGetter(s -> Optional.ofNullable(s.spawnPos)),
+			BlockPos.CODEC.optionalFieldOf("returnPortal").forGetter(s -> Optional.ofNullable(s.returnPortal)),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, ReturnKind.CODEC).optionalFieldOf("pendingNotify", Map.of())
 					.forGetter(s -> s.pendingNotify),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, EntryPoint.CODEC).optionalFieldOf("entryPoints", Map.of())
@@ -58,6 +59,8 @@ public final class ResourceWorldState extends SavedData {
 	public @Nullable Long nextSeed;
 	/** 資源ワールドの出現位置。 */
 	public @Nullable BlockPos spawnPos;
+	/** 帰還用ポータルの左下（ポータルの内側の左下）。まだ作っていなければ null（詳細設計 12.1）。 */
+	public @Nullable BlockPos returnPortal;
 	/** 次のログインで通知する人と、戻った先の種類。 */
 	public final Map<UUID, ReturnKind> pendingNotify;
 	/** 入場地点（今、資源ワールドにいる人の分だけ）。 */
@@ -72,7 +75,7 @@ public final class ResourceWorldState extends SavedData {
 	}
 
 	private ResourceWorldState(long generation, WorldStatus status, long seed, long createdAt, long deleteAt,
-							   Optional<Long> nextSeed, Optional<BlockPos> spawnPos,
+							   Optional<Long> nextSeed, Optional<BlockPos> spawnPos, Optional<BlockPos> returnPortal,
 							   Map<UUID, ReturnKind> pendingNotify, Map<UUID, EntryPoint> entryPoints,
 							   Map<UUID, Long> lastEntry) {
 		this.generation = generation;
@@ -82,6 +85,7 @@ public final class ResourceWorldState extends SavedData {
 		this.deleteAt = deleteAt;
 		this.nextSeed = nextSeed.orElse(null);
 		this.spawnPos = spawnPos.orElse(null);
+		this.returnPortal = returnPortal.orElse(null);
 		this.pendingNotify = new HashMap<>(pendingNotify);
 		this.entryPoints = new HashMap<>(entryPoints);
 		this.lastEntry = new HashMap<>(lastEntry);

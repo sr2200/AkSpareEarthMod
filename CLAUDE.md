@@ -10,14 +10,14 @@
 AK Spare Earth：資源採集専用の使い捨てワールド（資源ワールド）を、実行中に新しいディメンションとして作る Minecraft の Fabric Mod。
 
 - Minecraft Java Edition 26.3 / Fabric Loader 0.20.1 以上 / Fabric API 0.166.2+26.3 / Java 25
-- Mod ID：`ak-spare-earth`
+- Mod ID：`ak_spare_earth`
 - 主な対象はソロプレイ。マルチプレイ（専用サーバー・LAN 公開）でも動くようにする。処理はすべてサーバー側。
 
 ## 現在の状態
 
-- **実装中**。[Docs/設計書.md](Docs/設計書.md) 14章の手順 1〜7 と設定画面（Mod Menu 21.0.1・YACL 3.9.7+26.3）のコード（`com.akf.sparearth`）は書いてあり、コンパイルは通る。
-- 開発用サーバー（プレイヤー無し）で、生成・シード値の差し替え・`reset <seed>`・削除・停止時の削除・起動時の片付けは確認済み。**プレイヤーを使うテスト（入退場・強制転送・滞在時間・睡眠など）と設定画面はまだ確認していない**。
-- 開発用サーバーの試験：`run/config/ak-spare-earth.json` を `MANUAL` + `regenerateImmediately: true` にし、コマンドを標準入力から流す（`sh commands.sh | gradle runServer`）。専用サーバーは誰もいないと 60 秒で tick を止めるので注意。
+- **実装中**。[Docs/設計書.md](Docs/設計書.md) 14章の手順 1〜8（入場用ポータル・帰還用ポータル・ポータルの色を含む）と設定画面（Mod Menu 21.0.1・YACL 3.9.7+26.3）のコード（`com.akf.sparearth`）は書いてあり、ビルドは通る。
+- 開発用サーバー（プレイヤー無し）で、生成・シード値の差し替え・`reset <seed>`・削除・停止時の削除・起動時の片付けは確認済み。**プレイヤーを使うテスト（入退場・強制転送・滞在時間・睡眠など）と設定画面はまだ確認していない**。ポータルは、開発用サーバーで枠の判定（火をつけてできるか）だけ確認済み。
+- 開発用サーバーの試験：`run/config/ak_spare_earth.json` を `MANUAL` + `regenerateImmediately: true` にし、コマンドを標準入力から流す（`sh commands.sh | gradle runServer`）。専用サーバーは誰もいないと 60 秒で tick を止めるので注意。
 - コンパイルだけ確かめるときは `gradle compileJava compileClientJava` を使う（`build` はバージョンを上げてしまう）。
 
 ## ディレクトリ構成
@@ -38,7 +38,7 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 ## 決まっている主な仕様（詳細は設計書）
 
 - 実装方式は自前実装（Fantasy は使わない）。`ServerLevel` を実行中に作って `MinecraftServer.levels` に登録する。シード値は `ServerLevelMixin` で差し替える。
-- ディメンション ID は `ak-spare-earth:resource` で固定。世代は `ResourceWorldState`（SavedData）の世代番号で区別する。
+- ディメンション ID は `ak_spare_earth:resource` で固定。世代は `ResourceWorldState`（SavedData）の世代番号で区別する。
 - 帰還ポイントは「入場地点 → リスポーン地点 → ワールドのスポーン地点」の順に、使えるものを選ぶ（`leave`・ログオフ・削除・滞在時間切れで共通）。
 - ログオフ時は `ServerPlayerEvents.LEAVE` で転送し、クラッシュ時の予備として `PrepareSpawnTaskMixin` でログイン位置を直す。
 - 滞在時間の制限は `stayLimitMinutes`（デフォルト 90、0 で無制限）。**実時間**で数え、保存しない。残り時間はボスバーで画面に出す。
@@ -47,7 +47,8 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 - 資源ワールドで 1 人でも寝たら朝にする（`sleepSkipsNight`、デフォルト true）。
 - levels マップの登録・登録解除は `LevelTaskQueue` で `END_SERVER_TICK` に回す（tick 中に変えると CME）。
 - メッセージは日本語だけ。`Messages` で `Component.translatableWithFallback(キー, 日本語)` として作り、言語ファイルは作らない。
-- 入場用ポータルは方式が未定（詳細設計書 12.1）。作るにはネザライトブロック 3 個以上を必要にする。
+- 入場用ポータルは、ネザーポータルの枠の素材違い（上辺・下辺がネザライトブロック、左辺・右辺がダイヤブロック、四隅は問わない）。枠はタグ `minecraft:nether_portal_frame` に足して認めさせる。ポータルブロックはバニラの `nether_portal` を使い回す（専用ブロックは登録しない）。資源ワールド側には帰還用ポータルを自動で作り、壊せなくする。中の色は緑で、クライアント側の設定 `portalColor` で変えられる（詳細設計書 12.1）。
+- クライアント用の Mixin は `ak_spare_earth.client.mixins.json`（client のソースセットの `com.akf.sparearth.mixin.client`）。Mixin のパッケージには Mixin 以外のクラスを置かない。
 - Mod Menu・YACL・JourneyMap は任意依存（無くても動く）。JourneyMap は、サーバー側の次元ごとの設定に資源ワールドの地図を無効にする値を書き込む（詳細設計書 7.10。内部クラスを使うので版が変わったら確認する）。
 - 未決定事項は `TODO.todo`（VS Code 拡張 TODO+ の形式）に残す。
 

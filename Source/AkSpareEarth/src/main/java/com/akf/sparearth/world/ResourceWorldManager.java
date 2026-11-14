@@ -191,6 +191,7 @@ public final class ResourceWorldManager {
 		state.createdAt = System.currentTimeMillis();
 		state.deleteAt = scheduler.computeDeleteAt(state.createdAt, config);
 		state.spawnPos = null;
+		state.returnPortal = null;
 		state.status = WorldStatus.ACTIVE;
 		state.setDirty();
 
@@ -293,6 +294,7 @@ public final class ResourceWorldManager {
 	private void finishDeletion(long generation) {
 		state.status = WorldStatus.NONE;
 		state.spawnPos = null;
+		state.returnPortal = null;
 		state.deleteAt = 0;
 		state.setDirty();
 		if (generation > 0) {

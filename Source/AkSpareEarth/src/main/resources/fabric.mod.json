@@ -1,6 +1,6 @@
 {
 	"schemaVersion": 1,
-	"id": "ak-spare-earth",
+	"id": "ak_spare_earth",
 	"version": "${version}",
 	"name": "AK Spare Earth",
 	"description": "資源採集専用の使い捨てワールド（資源ワールド）を、実行中に新しいディメンションとして作ります。",
@@ -8,7 +8,7 @@
 		"akf"
 	],
 	"license": "CC0-1.0",
-	"icon": "assets/ak-spare-earth/icon.png",
+	"icon": "assets/ak_spare_earth/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
@@ -22,7 +22,11 @@
 		]
 	},
 	"mixins": [
-		"ak-spare-earth.mixins.json"
+		"ak_spare_earth.mixins.json",
+		{
+			"config": "ak_spare_earth.client.mixins.json",
+			"environment": "client"
+		}
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",

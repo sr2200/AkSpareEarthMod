@@ -4,6 +4,8 @@ import com.akf.sparearth.command.SpareEarthCommand;
 import com.akf.sparearth.compat.JourneyMapCompat;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.player.PlayerGuard;
+import com.akf.sparearth.portal.ReturnPortal;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import com.akf.sparearth.world.ResourceWorldManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -50,6 +52,9 @@ public class AKSpareEarth implements ModInitializer {
 		ServerPlayerEvents.AFTER_RESPAWN.register(PlayerGuard::onRespawn);
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(PlayerGuard::onChangeLevel);
 		EntitySleepEvents.ALLOW_SETTING_SPAWN.register((player, pos) -> PlayerGuard.allowSettingSpawn(player));
+		// 帰還用ポータルは掘れない（詳細設計 12.1）
+		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
+				!ReturnPortal.isProtected(level, pos));
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) ->
 				SpareEarthCommand.register(dispatcher));

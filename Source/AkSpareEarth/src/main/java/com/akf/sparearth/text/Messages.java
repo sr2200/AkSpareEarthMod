@@ -53,6 +53,14 @@ public final class Messages {
 		return t("pearl_blocked", "エンダーパールでは資源ワールドに入れません。").withStyle(ChatFormatting.RED);
 	}
 
+	public static MutableComponent portalNoPermission() {
+		return t("portal_no_permission", "このポータルから資源ワールドに入る権限がありません。").withStyle(ChatFormatting.RED);
+	}
+
+	public static MutableComponent returnPortalHint() {
+		return t("return_portal_hint", "出現位置のポータルに入るか、/akspareearth leave で元の場所に戻れます。").withStyle(ChatFormatting.GRAY);
+	}
+
 	public static MutableComponent enterNotice() {
 		return t("enter_notice", "資源ワールドに入りました。置いたブロック・チェストの中身・落ちたアイテム・連れてきた動物や乗り物は、資源ワールドを作り直すときに消えます。")
 				.withStyle(ChatFormatting.YELLOW);

@@ -7,7 +7,7 @@ import net.minecraft.world.level.Level;
 
 /** Mod ID や資源ワールドのキーなどの定数。 */
 public final class ModConstants {
-	public static final String MOD_ID = "ak-spare-earth";
+	public static final String MOD_ID = "ak_spare_earth";
 
 	/** 資源ワールドのディメンション ID。世代が変わっても同じ（基本設計 4章）。 */
 	public static final ResourceKey<Level> RESOURCE_LEVEL =

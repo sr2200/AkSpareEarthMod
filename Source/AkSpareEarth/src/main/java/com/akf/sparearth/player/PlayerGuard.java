@@ -89,12 +89,14 @@ public final class PlayerGuard {
 		ReturnKind provisional = RELOCATED.remove(uuid);
 		if (provisional != null) {
 			ReturnKind kind = recheck(player, provisional);
+			player.setPortalCooldown();  // 入場用ポータルの中に戻ったとき、すぐまた入らないように（詳細設計 12.1）
 			state.pendingNotify.put(uuid, kind);
 			state.setDirty();
 		} else if (ModConstants.isResourceLevel(player.level())) {
 			// 念のため（第 2 層をすり抜けた場合）
 			ReturnDestination.Result result = ReturnDestination.of(player, ReturnKind.RESPAWN_POINT);
 			player.teleport(result.transition());
+			player.setPortalCooldown();
 			state.pendingNotify.put(uuid, result.kind());
 			state.setDirty();
 		}

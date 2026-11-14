@@ -26,6 +26,37 @@ public final class SpareEarthConfig {
 	public boolean announceSeed = false;
 	public boolean sleepSkipsNight = true;
 	public boolean disableJourneyMap = true;
+	/** 入場用ポータルの中の色（#RRGGBB）。クライアント側で使う（詳細設計 12.1）。 */
+	public String portalColor = DEFAULT_PORTAL_COLOR;
+
+	public static final String DEFAULT_PORTAL_COLOR = "#5DBB3F";
+
+	/** #RRGGBB を 0xRRGGBB にする。読めなければ -1。 */
+	public static int parseColor(String text) {
+		if (text == null) {
+			return -1;
+		}
+		String s = text.trim();
+		if (s.length() != 7 || s.charAt(0) != '#') {
+			return -1;
+		}
+		try {
+			return Integer.parseInt(s.substring(1), 16);
+		} catch (NumberFormatException e) {
+			return -1;
+		}
+	}
+
+	/** 0xRRGGBB を #RRGGBB にする。 */
+	public static String formatColor(int rgb) {
+		return String.format("#%06X", rgb & 0xFFFFFF);
+	}
+
+	/** portalColor を 0xRRGGBB にする。読めなければデフォルトの色。 */
+	public int portalRgb() {
+		int rgb = parseColor(portalColor);
+		return rgb >= 0 ? rgb : parseColor(DEFAULT_PORTAL_COLOR);
+	}
 
 	/** dailyResetTime を時刻にする。読めなければ null。 */
 	public static LocalTime parseTime(String text) {
@@ -61,6 +92,7 @@ public final class SpareEarthConfig {
 		c.announceSeed = announceSeed;
 		c.sleepSkipsNight = sleepSkipsNight;
 		c.disableJourneyMap = disableJourneyMap;
+		c.portalColor = portalColor;
 		return c;
 	}
 }

@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** 設定ファイル config/ak-spare-earth.json の読み書きと値のチェック（詳細設計 11章）。 */
+/** 設定ファイル config/ak_spare_earth.json の読み書きと値のチェック（詳細設計 11章）。 */
 public final class ConfigManager {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
@@ -133,6 +133,12 @@ public final class ConfigManager {
 		c.enterPermissionLevel = range("enterPermissionLevel", c.enterPermissionLevel, 0, 4, d.enterPermissionLevel);
 		c.enterCooldownSeconds = range("enterCooldownSeconds", c.enterCooldownSeconds, 0, 86400, d.enterCooldownSeconds);
 		c.stayLimitMinutes = range("stayLimitMinutes", c.stayLimitMinutes, 0, 1440, d.stayLimitMinutes);
+		if (SpareEarthConfig.parseColor(c.portalColor) < 0) {
+			warn("portalColor", c.portalColor);
+			c.portalColor = d.portalColor;
+		} else {
+			c.portalColor = c.portalColor.trim().toUpperCase(java.util.Locale.ROOT);
+		}
 	}
 
 	private static int range(String key, int value, int min, int max, int def) {
