@@ -1,10 +1,13 @@
-# Automatically build the project and run any configured tests for every push
-# and submitted pull request. This can help catch issues that only occur on
-# certain platforms or Java versions, and provides a first line of defence
-# against bad commits.
+# push とプルリクエストのたびにビルドする。
+# Gradle プロジェクトは Source/AkSpareEarth/ にあるので、そこで動かす。
+# `build` はバージョンを上げる（build.gradle）ので、CI では `assemble` を使う。
 
 name: build
 on: [pull_request, push]
+
+defaults:
+  run:
+    working-directory: Source/AkSpareEarth
 
 jobs:
   build:
@@ -22,9 +25,9 @@ jobs:
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build
-        run: ./gradlew build
+        run: ./gradlew assemble
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
           name: Artifacts
-          path: build/libs/
+          path: Source/AkSpareEarth/build/libs/

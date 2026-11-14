@@ -17,8 +17,8 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 
 - **実装中**。[Docs/設計書.md](Docs/設計書.md) 14章の手順 1〜8（入場用ポータル・帰還用ポータル・ポータルの色を含む）と設定画面（Mod Menu 21.0.1・YACL 3.9.7+26.3）のコード（`com.akf.sparearth`）は書いてあり、ビルドは通る。
 - 開発用サーバー（プレイヤー無し）で、生成・シード値の差し替え・`reset <seed>`・削除・停止時の削除・起動時の片付けは確認済み。**プレイヤーを使うテスト（入退場・強制転送・滞在時間・睡眠など）と設定画面はまだ確認していない**。ポータルは、開発用サーバーで枠の判定（火をつけてできるか）だけ確認済み。
-- 開発用サーバーの試験：`run/config/ak_spare_earth.json` を `MANUAL` + `regenerateImmediately: true` にし、コマンドを標準入力から流す（`sh commands.sh | gradle runServer`）。専用サーバーは誰もいないと 60 秒で tick を止めるので注意。
-- コンパイルだけ確かめるときは `gradle compileJava compileClientJava` を使う（`build` はバージョンを上げてしまう）。
+- 開発用サーバーの試験：`run/config/ak_spare_earth.json` を `MANUAL` + `regenerateImmediately: true` にし、コマンドを標準入力から流す（`sh commands.sh | ./gradlew runServer`）。専用サーバーは誰もいないと 60 秒で tick を止めるので注意。
+- コンパイルだけ確かめるときは `./gradlew compileJava compileClientJava` を使う（`build` はバージョンを上げてしまう）。
 
 ## ディレクトリ構成
 
@@ -72,10 +72,9 @@ cd Source/AkSpareEarth
 ```
 
 - バージョンは `gradle.properties` の `version` で管理する。`build` / `prereleaseBuild` が成功したときだけ書き換わる（失敗したら変わらない）。それ以外のタスク（`runClient` など）では変わらない。
-- `gradle/wrapper/gradle-wrapper.jar` がリポジトリに無いため `./gradlew` は動かない。`%USERPROFILE%\.gradle\wrapper\dists\gradle-9.8.2-bin\<ハッシュ>\gradle-9.8.2\bin\gradle` を直接使う。
-
-- `.github/workflows/build.yml` は `Source/AkSpareEarth/` の下にあるため、リポジトリのルートから見た GitHub Actions としては動かない。
+- GitHub Actions は `.github/workflows/build.yml`（リポジトリのルート）。`Source/AkSpareEarth/` で `./gradlew assemble` を動かす（`build` だとバージョンが上がるため）。
 
 ## 注意
 
-- パッケージ名は `com.akf.sparearth`（テンプレートの `com.example` から変更）。`gradle.properties` の `group`、`fabric.mod.json` の説明・作者・連絡先もテンプレートのまま。
+- パッケージ名は `com.akf.sparearth`、`gradle.properties` の `group` も `com.akf.sparearth`。
+- `fabric.mod.json` の `license` はテンプレートの `CC0-1.0` のまま（`Source/AkSpareEarth/LICENSE` も同じ）。公開する前に決める。
