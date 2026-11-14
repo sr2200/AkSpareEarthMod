@@ -16,9 +16,10 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 ## 現在の状態
 
 - **実装中**。[Docs/設計書.md](Docs/設計書.md) 14章の手順 1〜8（入場用ポータル・帰還用ポータル・ポータルの色を含む）と設定画面（Mod Menu 21.0.1・YACL 3.9.7+26.3）のコード（`com.akf.sparearth`）は書いてあり、ビルドは通る。
-- 開発用サーバー（プレイヤー無し）で、生成・シード値の差し替え・`reset <seed>`・削除・停止時の削除・起動時の片付けは確認済み。**プレイヤーを使うテスト（入退場・強制転送・滞在時間・睡眠など）と設定画面はまだ確認していない**。ポータルは、開発用サーバーで枠の判定（火をつけてできるか）だけ確認済み。
+- 開発用サーバー（プレイヤー無し）で、生成・シード値の差し替え・`reset <seed>`・削除・停止時の削除・起動時の片付けは確認済み。プレイヤーを使うテストは、クライアント GameTest で入退場・ワールドを閉じたときの強制転送・`ON_EMPTY` の予告・ポータル（入場・帰還・壊せない）・滞在時間・死亡画面での時間切れ・管理者の除外・出現位置のずらしを確認済み（詳細設計書 15.3）。**2 人以上・専用サーバー・見た目・設定画面・睡眠はまだ確認していない**（TODO.todo の「確認待ち」）。
 - 開発用サーバーの試験：`run/config/ak_spare_earth.json` を `MANUAL` + `regenerateImmediately: true` にし、コマンドを標準入力から流す（`sh commands.sh | ./gradlew runServer`）。専用サーバーは誰もいないと 60 秒で tick を止めるので注意。
-- コンパイルだけ確かめるときは `./gradlew compileJava compileClientJava` を使う（`build` はバージョンを上げてしまう）。
+- コンパイルだけ確かめるときは `./gradlew compileJava compileClientJava compileGametestJava` を使う（`build` はバージョンを上げてしまう）。
+- 自動テスト：`./gradlew runClientGameTest`（詳細設計書 15章）。開発用クライアントが画面付きで起動し、`src/gametest/` のテストを順に動かす。3 分半かかり、待ち時間が長くて画面が止まって見えるので、バックグラウンドで動かしてログを見る。失敗するとタスクが FAILED になり、ログに `AssertionError` が出る。テストを書くときの注意：世代番号は作るときに 1 増やすので最初の世代は 1。サーバーのコンソールから座標付きの `tp` をすると現世へ移るので、資源ワールドの中は `execute in ak_spare_earth:resource run tp ...`。次元を移った直後はクライアントの読み込みが終わるまで無敵。チャットはサーバーで確かめた直後にはまだ届いていないので待つ。画面は `mc.gui.screen()`。開発環境では Mod の初期化の順番が毎回変わる。
 
 ## ディレクトリ構成
 
@@ -26,7 +27,7 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 | --- | --- |
 | [Docs/設計書.md](Docs/設計書.md) | 基本設計（要件 R1〜R5、仕様、設定項目、コマンド、テスト T1〜） |
 | [Docs/詳細設計書.md](Docs/詳細設計書.md) | 詳細設計（クラス構成、使う API、処理の流れ、Mixin、テスト D1〜）。13章に基本設計からの変更点 |
-| `Source/AkSpareEarth/` | Gradle プロジェクト（Fabric Loom、`splitEnvironmentSourceSets` で main / client を分離） |
+| `Source/AkSpareEarth/` | Gradle プロジェクト（Fabric Loom、`splitEnvironmentSourceSets` で main / client を分離。`src/gametest/` はクライアント GameTest） |
 
 ## 設計書を編集するとき
 
@@ -41,7 +42,9 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 - ディメンション ID は `ak_spare_earth:resource` で固定。世代は `ResourceWorldState`（SavedData）の世代番号で区別する。
 - 帰還ポイントは「入場地点 → リスポーン地点 → ワールドのスポーン地点」の順に、使えるものを選ぶ（`leave`・ログオフ・削除・滞在時間切れで共通）。
 - ログオフ時は `ServerPlayerEvents.LEAVE` で転送し、クラッシュ時の予備として `PrepareSpawnTaskMixin` でログイン位置を直す。
-- 滞在時間の制限は `stayLimitMinutes`（デフォルト 90、0 で無制限）。**実時間**で数え、保存しない。残り時間はボスバーで画面に出す。
+- 滞在時間の制限は `stayLimitMinutes`（デフォルト 90、0 で無制限）。**実時間**で数え、保存しない。残り時間はボスバーで画面に出す。死亡画面の間も数え、時間切れならリスポーンさせる。`stayLimitExemptAdmins`（デフォルト false）で管理者・スペクテイターを外せる（外れるのは滞在時間だけ）。
+- 資源ワールドで死んで落とした持ち物は守らない（削除で消える）。`ON_EMPTY` では最後の 1 人が出たときに削除を予告する。
+- 出現位置は世代ごとに 1 つ（帰還用ポータルの位置）。`spawnSpreadRadius`（デフォルト 0）で入場ごとにずらせる。
 - コマンドは `/akspareearth`（別名なし）。本 Mod のコマンドは `ak` で始める。
 - 資源ワールドの地形は常に標準のオーバーワールド（現世がスーパーフラットでも使い回さない）。
 - 資源ワールドで 1 人でも寝たら朝にする（`sleepSkipsNight`、デフォルト true）。

@@ -1,6 +1,7 @@
 package com.akf.sparearth.player;
 
 import com.akf.sparearth.ModConstants;
+import com.akf.sparearth.command.SpareEarthPermissions;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.text.Messages;
 import com.akf.sparearth.world.ResourceWorldManager;
@@ -12,6 +13,7 @@ import net.minecraft.world.BossEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -52,10 +54,22 @@ public final class StayTimer {
 
 	// ---- 数え始め・数え終わり ----
 
+	/**
+	 * 滞在時間の制限から外す人か（stayLimitExemptAdmins、基本設計 8.6）。
+	 * 管理者（権限 2 以上・ソロプレイの持ち主）とスペクテイター。途中で変わることがあるので毎秒確かめる。
+	 */
+	public static boolean isExempt(ServerPlayer player) {
+		return ConfigManager.get().stayLimitExemptAdmins
+				&& (player.isSpectator() || SpareEarthPermissions.isAdmin(player.createCommandSourceStack()));
+	}
+
 	public void start(ServerPlayer player) {
 		stop(player);
 		if (ConfigManager.get().stayLimitMinutes <= 0) {
 			return;  // 制限なし
+		}
+		if (isExempt(player)) {
+			return;  // 除外。除外でなくなったら tickSecond で数え始める
 		}
 		long now = System.currentTimeMillis();
 		ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Messages.stayBar(""),
@@ -99,27 +113,35 @@ public final class StayTimer {
 			}
 			return;
 		}
+		// 除外でなくなった人（管理者でなくなった・スペクテイターをやめた）を、その時点から数え始める
+		ServerLevel level = manager.level();
+		if (level != null) {
+			for (ServerPlayer player : new ArrayList<>(level.players())) {
+				if (!stays.containsKey(player.getUUID()) && !isExempt(player)) {
+					start(player);
+				}
+			}
+		}
 		long now = System.currentTimeMillis();
 		Iterator<Map.Entry<UUID, Stay>> it = stays.entrySet().iterator();
-		java.util.List<ServerPlayer> timedOut = new ArrayList<>();
+		List<ServerPlayer> timedOut = new ArrayList<>();
+		List<ServerPlayer> timedOutDead = new ArrayList<>();
 		while (it.hasNext()) {
 			Map.Entry<UUID, Stay> e = it.next();
 			Stay stay = e.getValue();
 			ServerPlayer player = manager.server().getPlayerList().getPlayer(e.getKey());
-			if (player == null || !ModConstants.isResourceLevel(player.level())) {
-				// 取りこぼしの片付け
+			if (player == null || !ModConstants.isResourceLevel(player.level()) || isExempt(player)) {
+				// 取りこぼしの片付け・除外になった人
 				stay.bar.removeAllPlayers();
 				it.remove();
 				continue;
-			}
-			if (player.isDeadOrDying()) {
-				continue;  // 死亡画面の間は待つ（リスポーンで止まる）
 			}
 			long remaining = (long) Math.ceil((stay.deadline - now) / 1000.0);
 			if (remaining <= 0) {
 				stay.bar.removeAllPlayers();
 				it.remove();
-				timedOut.add(player);
+				// 死亡画面のままの人はリスポーンさせる（基本設計 8.6）
+				(player.isDeadOrDying() ? timedOutDead : timedOut).add(player);
 				continue;
 			}
 			updateBar(stay, now);
@@ -139,6 +161,26 @@ public final class StayTimer {
 		for (ServerPlayer player : timedOut) {
 			manager.entryService().leave(player, LeaveReason.TIME_LIMIT);
 		}
+		for (ServerPlayer player : timedOutDead) {
+			respawnTimedOut(player);
+		}
+	}
+
+	/**
+	 * 死亡画面のまま時間切れになった人を、バニラのリスポーンと同じように生き返らせる（基本設計 8.6）。
+	 * 行き先はリスポーン地点（帰還ポイントではない）。資源ワールドのベッドに戻った場合は、続けて帰還ポイントへ戻す。
+	 */
+	private void respawnTimedOut(ServerPlayer player) {
+		if (!player.isDeadOrDying() || player.hasDisconnected()) {
+			return;  // 待っている間にリスポーンした・ログオフした
+		}
+		ServerPlayer respawned = ForcedRespawn.respawn(player);
+		int limit = ConfigManager.get().stayLimitMinutes;
+		if (ModConstants.isResourceLevel(respawned.level())) {
+			manager.entryService().leave(respawned, LeaveReason.TIME_LIMIT);
+			return;
+		}
+		respawned.sendSystemMessage(Messages.respawnedByTimeLimit(limit));
 	}
 
 	private void updateBar(Stay stay, long now) {

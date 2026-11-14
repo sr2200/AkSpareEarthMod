@@ -7,6 +7,7 @@ import com.akf.sparearth.data.WorldStatus;
 import com.akf.sparearth.player.EntryResult;
 import com.akf.sparearth.player.EntrySource;
 import com.akf.sparearth.player.LeaveReason;
+import com.akf.sparearth.player.StayTimer;
 import com.akf.sparearth.text.Messages;
 import com.akf.sparearth.world.ResourceWorldManager;
 import com.mojang.brigadier.CommandDispatcher;
@@ -106,7 +107,7 @@ public final class SpareEarthCommand {
 
 		ServerPlayer player = source.getPlayer();
 		if (player != null && manager.level() != null && player.level() == manager.level()) {
-			if (config.stayLimitMinutes <= 0) {
+			if (config.stayLimitMinutes <= 0 || StayTimer.isExempt(player)) {
 				source.sendSuccess(Messages::infoStayUnlimited, false);
 			} else {
 				long remaining = manager.stayTimer().remainingMs(player);

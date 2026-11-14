@@ -93,9 +93,15 @@ public final class SpareEarthConfigScreen {
 		entry.option(intOption("stayLimitMinutes", "滞在時間の制限（分）",
 				"資源ワールドに一度に滞在できる時間（分、実時間）。過ぎると帰還ポイントへ戻される。0 で制限しない",
 				0, 1440, defaults.stayLimitMinutes, () -> edit.stayLimitMinutes, v -> edit.stayLimitMinutes = v));
+		entry.option(boolOption("stayLimitExemptAdmins", "管理者・スペクテイターは滞在時間を制限しない",
+				"権限レベル 2 以上の人（ソロプレイでは自分）と、スペクテイターモードの人を滞在時間の制限から外す",
+				defaults.stayLimitExemptAdmins, () -> edit.stayLimitExemptAdmins, v -> edit.stayLimitExemptAdmins = v));
 		entry.option(intOption("enterCooldownSeconds", "入場のクールダウン（秒）",
 				"一度入場してから次に入場できるまでの秒数",
 				0, 86400, defaults.enterCooldownSeconds, () -> edit.enterCooldownSeconds, v -> edit.enterCooldownSeconds = v));
+		entry.option(intOption("spawnSpreadRadius", "出現位置をずらす距離",
+				"入場するたびに、帰還用ポータルの位置から最大この距離（ブロック）までずらして出現させる。0 なら毎回帰還用ポータルの前に出る",
+				0, 10000, defaults.spawnSpreadRadius, () -> edit.spawnSpreadRadius, v -> edit.spawnSpreadRadius = v));
 		entry.option(intOption("enterPermissionLevel", "入場に必要な権限レベル",
 				"/akspareearth enter に必要な権限レベル（0〜4）。ソロプレイでは関係ない",
 				0, 4, defaults.enterPermissionLevel, () -> edit.enterPermissionLevel, v -> edit.enterPermissionLevel = v));

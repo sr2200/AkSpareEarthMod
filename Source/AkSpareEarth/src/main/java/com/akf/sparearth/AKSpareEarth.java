@@ -26,9 +26,11 @@ public class AKSpareEarth implements ModInitializer {
 		ConfigManager.load();
 
 		ServerLifecycleEvents.SERVER_STARTED.register(ResourceWorldManager::start);
-		// JourneyMap が自分の SERVER_STARTED で設定を読み込んだあとに書き込みたいので、次の tick に回す（詳細設計 7.10）
-		ServerLifecycleEvents.SERVER_STARTED.register(server -> server.execute(JourneyMapCompat::applyIfEnabled));
+		// JourneyMap が自分の SERVER_STARTED でサーバーを受け取ったあとに書き込む。
+		// Mod の初期化の順番は決まっていないので、予約だけして、tick ごとに準備ができたかを確かめる（詳細設計 7.10）
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> JourneyMapCompat.requestApply());
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			JourneyMapCompat.reset();
 			ResourceWorldManager manager = ResourceWorldManager.get(server);
 			if (manager != null) {
 				manager.onServerStopping();
@@ -41,6 +43,7 @@ public class AKSpareEarth implements ModInitializer {
 			}
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			JourneyMapCompat.tick();
 			ResourceWorldManager manager = ResourceWorldManager.get(server);
 			if (manager != null) {
 				manager.tick();

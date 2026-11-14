@@ -133,6 +133,7 @@ public final class ConfigManager {
 		c.enterPermissionLevel = range("enterPermissionLevel", c.enterPermissionLevel, 0, 4, d.enterPermissionLevel);
 		c.enterCooldownSeconds = range("enterCooldownSeconds", c.enterCooldownSeconds, 0, 86400, d.enterCooldownSeconds);
 		c.stayLimitMinutes = range("stayLimitMinutes", c.stayLimitMinutes, 0, 1440, d.stayLimitMinutes);
+		c.spawnSpreadRadius = range("spawnSpreadRadius", c.spawnSpreadRadius, 0, 10000, d.spawnSpreadRadius);
 		if (SpareEarthConfig.parseColor(c.portalColor) < 0) {
 			warn("portalColor", c.portalColor);
 			c.portalColor = d.portalColor;

@@ -61,8 +61,14 @@ public final class Messages {
 		return t("return_portal_hint", "出現位置のポータルに入るか、/akspareearth leave で元の場所に戻れます。").withStyle(ChatFormatting.GRAY);
 	}
 
+	/** 出現位置をずらしたとき（spawnSpreadRadius）。帰還用ポータルの場所を教える。 */
+	public static MutableComponent returnPortalHintAt(int x, int y, int z) {
+		return t("return_portal_hint_at", "帰還用ポータル（%s, %s, %s）に入るか、/akspareearth leave で元の場所に戻れます。", x, y, z)
+				.withStyle(ChatFormatting.GRAY);
+	}
+
 	public static MutableComponent enterNotice() {
-		return t("enter_notice", "資源ワールドに入りました。置いたブロック・チェストの中身・落ちたアイテム・連れてきた動物や乗り物は、資源ワールドを作り直すときに消えます。")
+		return t("enter_notice", "資源ワールドに入りました。置いたブロック・チェストの中身・落ちたアイテム（死んで落とした持ち物を含む）・連れてきた動物や乗り物は、資源ワールドを作り直すときに消えます。")
 				.withStyle(ChatFormatting.YELLOW);
 	}
 
@@ -112,6 +118,12 @@ public final class Messages {
 		return t("stay_warning", "資源ワールドの滞在時間は、あと %s です。", remaining).withStyle(ChatFormatting.YELLOW);
 	}
 
+	/** 死亡画面のまま滞在時間が切れて、リスポーンさせたとき（基本設計 8.6）。 */
+	public static MutableComponent respawnedByTimeLimit(int limitMinutes) {
+		return t("respawned_time_limit", "滞在時間（%s 分）が過ぎたため、リスポーンしました。", limitMinutes)
+				.withStyle(ChatFormatting.YELLOW);
+	}
+
 	public static MutableComponent stayLimitChanged() {
 		return t("stay_limit_changed", "設定が変わったため、60 秒後に資源ワールドから戻ります。").withStyle(ChatFormatting.YELLOW);
 	}
@@ -129,6 +141,12 @@ public final class Messages {
 
 	public static MutableComponent deleted(long generation) {
 		return t("deleted", "資源ワールド 第 %s 世代を削除しました。", generation).withStyle(ChatFormatting.GRAY);
+	}
+
+	/** ON_EMPTY で最後の 1 人が出たとき（基本設計 7.1）。 */
+	public static MutableComponent emptyWarning(String remaining) {
+		return t("empty_warning", "資源ワールドに誰もいなくなりました。%s 以内に誰も入らなければ、資源ワールドを削除します（落ちているアイテムも消えます）。", remaining)
+				.withStyle(ChatFormatting.GOLD);
 	}
 
 	public static MutableComponent deleteWarning(String remaining) {

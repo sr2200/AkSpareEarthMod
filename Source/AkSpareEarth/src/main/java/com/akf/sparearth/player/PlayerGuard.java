@@ -149,6 +149,7 @@ public final class PlayerGuard {
 		}
 		if (ModConstants.isResourceLevel(destination)) {
 			manager.stayTimer().start(player);
+			manager.scheduler().onPlayerEntered();
 		}
 	}
 
@@ -167,6 +168,7 @@ public final class PlayerGuard {
 		if (ModConstants.isResourceLevel(newPlayer.level())) {
 			// 資源ワールドのベッドにリスポーンした（基本設計 12.1）
 			manager.stayTimer().start(newPlayer);
+			manager.scheduler().onPlayerEntered();
 		}
 	}
 

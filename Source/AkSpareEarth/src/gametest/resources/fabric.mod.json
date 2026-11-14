@@ -1,0 +1,21 @@
+{
+	"schemaVersion": 1,
+	"id": "ak_spare_earth_gametest",
+	"version": "1.0.0",
+	"name": "AK Spare Earth GameTest",
+	"description": "AK Spare Earth の自動テスト（クライアント GameTest）。配布物には入らない。",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.akf.sparearth.gametest.EnterLeaveGameTest",
+			"com.akf.sparearth.gametest.PortalGameTest",
+			"com.akf.sparearth.gametest.StayLimitGameTest",
+			"com.akf.sparearth.gametest.SpawnSpreadGameTest"
+		]
+	},
+	"depends": {
+		"ak_spare_earth": "*",
+		"fabric-client-gametest-api-v1": "*",
+		"fabric-message-api-v1": "*"
+	}
+}

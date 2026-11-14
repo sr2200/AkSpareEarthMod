@@ -27,6 +27,8 @@ public final class DeletionScheduler {
 	private int emptySeconds;
 	/** ON_EMPTY：この世代に誰かが入ったことがあるか（誰も入っていない世代は消さない）。 */
 	private boolean everEntered;
+	/** ON_EMPTY：前の判定で中に誰かいたか（最後の 1 人が出たときに予告するため）。 */
+	private boolean occupied;
 	/** 最後に出した予告（秒）。 */
 	private long lastWarnedSeconds = Long.MAX_VALUE;
 
@@ -69,6 +71,7 @@ public final class DeletionScheduler {
 
 	public void onCreated() {
 		emptySeconds = 0;
+		occupied = false;
 		everEntered = false;
 		lastWarnedSeconds = Long.MAX_VALUE;
 	}
@@ -76,13 +79,25 @@ public final class DeletionScheduler {
 	/** 起動時に開き直したとき。中に誰もいなければ、猶予時間のあとで消す。 */
 	public void onRestored() {
 		emptySeconds = 0;
+		occupied = false;
 		everEntered = true;
 		lastWarnedSeconds = Long.MAX_VALUE;
 	}
 
 	public void onDeletionStarted() {
 		emptySeconds = 0;
+		occupied = false;
 		lastWarnedSeconds = Long.MAX_VALUE;
+	}
+
+	/**
+	 * プレイヤーが資源ワールドに入った（AFTER_PLAYER_CHANGE_LEVEL・AFTER_RESPAWN）。
+	 * 判定は 1 秒に 1 回なので、1 秒以内に出た人も「中にいた」として、最後の 1 人が出たときの予告を出せるようにする。
+	 */
+	public void onPlayerEntered() {
+		everEntered = true;
+		occupied = true;
+		emptySeconds = 0;
 	}
 
 	public void onCancelled() {
@@ -127,6 +142,7 @@ public final class DeletionScheduler {
 		boolean empty = level.players().isEmpty() && !manager.entryService().hasPendingEntries();
 		if (!empty) {
 			everEntered = true;
+			occupied |= !level.players().isEmpty();  // 入場の準備中だけなら、まだ中にいたことにしない
 			emptySeconds = 0;
 			return;
 		}
@@ -134,6 +150,13 @@ public final class DeletionScheduler {
 			return;
 		}
 		emptySeconds++;
+		if (occupied) {
+			// 最後の 1 人が出た：猶予時間を予告する（基本設計 7.1）。起動時に開き直しただけのときは出さない
+			occupied = false;
+			if (config.emptyGraceSeconds > emptySeconds) {
+				manager.broadcast(Messages.emptyWarning(Messages.formatWarning(config.emptyGraceSeconds)));
+			}
+		}
 		if (emptySeconds >= config.emptyGraceSeconds) {
 			AKSpareEarth.LOGGER.info("Resource world is empty for {} seconds. Deleting.", emptySeconds);
 			manager.startDeletion();

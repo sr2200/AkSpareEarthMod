@@ -262,7 +262,7 @@ public final class ResourceWorldManager {
 	private void retryUnload(ServerLevel target) {
 		for (ServerPlayer player : new ArrayList<>(target.players())) {
 			// 死亡画面のままの人などを、むりやり現世へ出す
-			server.getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+			com.akf.sparearth.player.ForcedRespawn.respawn(player);
 		}
 		try {
 			factory.unload(server, target);
@@ -373,7 +373,7 @@ public final class ResourceWorldManager {
 		}
 		stayTimer.onConfigReload(old.stayLimitMinutes);
 		if (config.disableJourneyMap && !old.disableJourneyMap) {
-			JourneyMapCompat.applyIfEnabled();
+			JourneyMapCompat.requestApply();
 		}
 	}
 

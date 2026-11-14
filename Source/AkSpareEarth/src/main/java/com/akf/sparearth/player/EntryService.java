@@ -14,9 +14,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.PlayerSpawnFinder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,6 +24,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 入場・退出（詳細設計 6章）。コマンドとポータル（将来）の共通入口。
@@ -32,6 +33,8 @@ import java.util.concurrent.CompletableFuture;
 public final class EntryService {
 	/** 出現位置が見つからなかったときに足場を置く高さ（基本設計 4.1）。 */
 	private static final int FALLBACK_Y = 100;
+	/** 出現位置をずらすとき、ワールドボーダーから離す距離。 */
+	private static final double SPREAD_BORDER_MARGIN = 32;
 
 	private final ResourceWorldManager manager;
 	/** 入場の準備中の人（二重に受け付けないため）。 */
@@ -80,7 +83,8 @@ public final class EntryService {
 		CompletableFuture<ServerLevel> created = manager.ensureCreated();
 		created.thenCompose(level -> {
 			long generation = state.generation;
-			return findSpawn(level).thenApply(pos -> new Prepared(level, generation, pos));
+			return findSpawn(level).thenCompose(base -> spreadSpawn(level, base)
+					.thenApply(pos -> new Prepared(level, generation, base, pos)));
 		}).whenComplete((prepared, error) -> manager.queue().submit(() -> {
 			pendingEntries.remove(uuid);
 			if (error != null || prepared == null) {
@@ -96,7 +100,35 @@ public final class EntryService {
 		return EntryResult.OK;
 	}
 
-	private record Prepared(ServerLevel level, long generation, Vec3 pos) {
+	/**
+	 * @param base 決まった出現位置（帰還用ポータルの位置）
+	 * @param pos  実際に出現させる位置（spawnSpreadRadius が 0 なら base と同じ）
+	 */
+	private record Prepared(ServerLevel level, long generation, Vec3 base, Vec3 pos) {
+	}
+
+	/**
+	 * spawnSpreadRadius が 1 以上なら、決まった出現位置から最大その距離までずらした安全な地表を探す（基本設計 4.1）。
+	 * ワールドボーダーの外にはしない。見つからなければ決まった出現位置にする。
+	 */
+	private CompletableFuture<Vec3> spreadSpawn(ServerLevel level, Vec3 base) {
+		int radius = ConfigManager.get().spawnSpreadRadius;
+		if (radius <= 0) {
+			return CompletableFuture.completedFuture(base);
+		}
+		ThreadLocalRandom random = ThreadLocalRandom.current();
+		double angle = random.nextDouble(Math.PI * 2);
+		double distance = radius * Math.sqrt(random.nextDouble());  // 円の中で一様にする
+		WorldBorder border = level.getWorldBorder();
+		double margin = SPREAD_BORDER_MARGIN;
+		double x = Math.clamp(base.x + Math.cos(angle) * distance, border.getMinX() + margin, border.getMaxX() - margin);
+		double z = Math.clamp(base.z + Math.sin(angle) * distance, border.getMinZ() + margin, border.getMaxZ() - margin);
+		BlockPos target = BlockPos.containing(x, level.getSeaLevel(), z);
+		return PlayerSpawnFinder.findSpawn(level, target)
+				.exceptionally(e -> {
+					AKSpareEarth.LOGGER.warn("Could not find a spread spawn position near {}: {}", target, e.toString());
+					return base;
+				});
 	}
 
 	/** 出現位置。決まっていればそれを使い、無ければバニラの安全地点探しで探す（非同期）。 */
@@ -131,16 +163,19 @@ public final class EntryService {
 		}
 
 		ServerLevel level = prepared.level();
+		Vec3 base = prepared.base();
 		Vec3 pos = prepared.pos();
-		ensureFooting(level, pos);
+		boolean spread = !base.equals(pos);
 		if (state.spawnPos == null) {
-			state.spawnPos = BlockPos.containing(pos);
+			ensureFooting(level, base);
+			state.spawnPos = BlockPos.containing(base);
 		}
-		// 帰還用ポータルを出現位置に作る（詳細設計 12.1）。世代ごとに 1 回だけ
+		// 帰還用ポータルを決まった出現位置に作る（詳細設計 12.1）。世代ごとに 1 回だけ
 		if (state.returnPortal == null) {
 			state.returnPortal = ReturnPortal.build(level, state.spawnPos);
 			state.setDirty();
 		}
+		ensureFooting(level, pos);
 
 		if (player.isPassenger()) {
 			player.stopRiding();
@@ -155,7 +190,12 @@ public final class EntryService {
 		// 帰還用ポータルの中に出るので、一度ポータルから出るまで反応しないようにする
 		player.setPortalCooldown();
 		player.sendSystemMessage(Messages.enterNotice());
-		player.sendSystemMessage(Messages.returnPortalHint());
+		if (spread && state.returnPortal != null) {
+			BlockPos portal = state.returnPortal;
+			player.sendSystemMessage(Messages.returnPortalHintAt(portal.getX(), portal.getY(), portal.getZ()));
+		} else {
+			player.sendSystemMessage(Messages.returnPortalHint());
+		}
 	}
 
 	/** 足元が空気・液体なら、3×3 の石の足場を置く（基本設計 4.1 の 3）。 */
@@ -189,7 +229,7 @@ public final class EntryService {
 		if (player.isDeadOrDying()) {
 			if (reason == LeaveReason.WORLD_RESET) {
 				// 死亡画面のままの人は、リスポーンさせて資源ワールドから出す（AFTER_RESPAWN で後片付けされる）
-				manager.server().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+				ForcedRespawn.respawn(player);
 				return true;
 			}
 			// ログオフ・停止などは第 2 層（ログイン時）に任せる

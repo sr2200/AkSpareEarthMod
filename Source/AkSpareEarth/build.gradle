@@ -73,6 +73,19 @@ loom {
 	}
 }
 
+// ---- 自動テスト（クライアント GameTest。詳細設計 15章） ----
+// ./gradlew runClientGameTest で開発用クライアントを起動し、src/gametest のテストを順に動かす。
+// build / check からは動かない（画面が要り、時間もかかるため）。
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "ak_spare_earth_gametest"
+		enableGameTests = false        // サーバー用の GameTest は使わない（仮のプレイヤーはプレイヤー一覧に入らないため）
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"

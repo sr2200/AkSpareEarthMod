@@ -23,6 +23,10 @@ public final class SpareEarthConfig {
 	public int enterPermissionLevel = 0;
 	public int enterCooldownSeconds = 0;
 	public int stayLimitMinutes = 90;
+	/** 管理者（権限 2 以上・ソロプレイの持ち主）とスペクテイターを滞在時間の制限から外すか（基本設計 8.6）。 */
+	public boolean stayLimitExemptAdmins = false;
+	/** 入場するたびに、出現位置を決まった位置から最大この距離までずらす（基本設計 4.1）。0 でずらさない。 */
+	public int spawnSpreadRadius = 0;
 	public boolean announceSeed = false;
 	public boolean sleepSkipsNight = true;
 	public boolean disableJourneyMap = true;
@@ -89,6 +93,8 @@ public final class SpareEarthConfig {
 		c.enterPermissionLevel = enterPermissionLevel;
 		c.enterCooldownSeconds = enterCooldownSeconds;
 		c.stayLimitMinutes = stayLimitMinutes;
+		c.stayLimitExemptAdmins = stayLimitExemptAdmins;
+		c.spawnSpreadRadius = spawnSpreadRadius;
 		c.announceSeed = announceSeed;
 		c.sleepSkipsNight = sleepSkipsNight;
 		c.disableJourneyMap = disableJourneyMap;
