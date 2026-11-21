@@ -1,1 +1,141 @@
-# AkSpareEarthMod
+# AK Spare Earth
+
+資源採集専用の使い捨てワールド（資源ワールド）を、実行中に新しいディメンションとして作る Minecraft の Fabric Mod。
+資源ワールドは作るたびにシード値が変わり、決まったタイミングで削除・作り直しされる。本来のワールド（現世）を荒らさずに資源を集められる。
+
+> **開発中**。主な機能は動くが、2 人以上・専用サーバーでの確認はまだ（[TODO.todo](TODO.todo) の「確認待ち」）。
+
+## 動作環境
+
+| 項目 | 内容 |
+| --- | --- |
+| Minecraft | Java Edition 26.3 |
+| Mod ローダー | Fabric Loader 0.20.1 以上 |
+| 必須 Mod | Fabric API（0.166.2+26.3 で確認） |
+| Java | 25 |
+| 任意の Mod | Mod Menu・YetAnotherConfigLib（設定画面）、JourneyMap（資源ワールドの地図を無効にする） |
+
+- 主な対象はソロプレイ。マルチプレイ（専用サーバー・LAN 公開）でも使える。
+- 処理はすべてサーバー側。マルチプレイではサーバーに入れれば動く。クライアントに入れると、ポータルの色と設定画面が使える。
+
+## 主な機能
+
+| 機能 | 内容 |
+| --- | --- |
+| 資源ワールド | ディメンション `ak_spare_earth:resource`。地形は常に標準のオーバーワールド（現世がスーパーフラットでも同じ）。ワールドボーダーはデフォルトで直径 10,000 ブロック |
+| 毎回違うシード値 | 作るたびに新しいシード値にする。現世のシード値は使わない |
+| 使い捨て | 削除タイミングを設定で選べる（下の表） |
+| 強制転送 | 資源ワールドでログオフ・ワールドを閉じた・クラッシュしたときは、次のログインで帰還ポイントにいるようにする |
+| 滞在時間の制限 | 入ってから 90 分（実時間）で帰還ポイントへ戻す。残り時間はボスバーで表示する |
+| 入場用ポータル | ネザーポータルの枠の素材違いで資源ワールドに入れる |
+| 帰還用ポータル | 資源ワールドの出現位置に自動で作る。壊せない |
+
+帰還ポイントは「入場した場所 → リスポーン地点 → ワールドのスポーン地点」の順に、使えるものを選ぶ。
+
+### 削除タイミング（`deletionTiming`）
+
+| 値 | 削除するタイミング |
+| --- | --- |
+| `ON_EMPTY`（デフォルト） | 全員いなくなってから 60 秒後（最後の 1 人が出たときに予告する） |
+| `ON_SERVER_STOP` | サーバー停止時（ソロプレイではワールドを閉じたとき） |
+| `INTERVAL` | 作ってから決まった時間（分）が経ったとき |
+| `DAILY` | 毎日決まった時刻 |
+| `MANUAL` | `/akspareearth reset` を実行したときだけ |
+
+## 遊び方
+
+### 入る
+
+- **入場用ポータル**：上辺・下辺をネザライトブロック、左辺・右辺をダイヤブロックで組み、火をつける（四隅は問わない。大きさはネザーポータルと同じ範囲で自由）。中は緑に光る。
+- **コマンド**：`/akspareearth enter`
+
+最小の大きさ（内側 2×3）で、ネザライトブロック 4 個・ダイヤブロック 6 個を使う。
+
+```text
+  N N        N：ネザライトブロック
+D . . D      D：ダイヤブロック
+D . . D      .：ポータル（火をつける）
+D . . D
+  N N
+```
+
+### 戻る
+
+- 資源ワールドの出現位置にある帰還用ポータルに入る。
+- または `/akspareearth leave`
+
+### 注意
+
+- インベントリ・エンダーチェスト・経験値は持ち帰れる。
+- 資源ワールドに置いたブロック・チェストの中身・落ちているアイテム・連れて行った動物や乗り物は、削除と一緒に消える。**資源ワールドで死んで落とした持ち物も守らない**。
+- エンダーパールでは資源ワールドに入れない。
+- 資源ワールドでは、ベッドでリスポーン地点を設定できない（設定で変えられる）。1 人でも寝れば朝になる。
+
+## コマンド
+
+| コマンド | 権限 | 説明 |
+| --- | --- | --- |
+| `/akspareearth enter` | 設定（デフォルト 0） | 資源ワールドに入る。まだ無ければ作る |
+| `/akspareearth leave` | 0 | 帰還ポイントへ戻る |
+| `/akspareearth info` | 0 | 世代番号・作成日時・削除予定・中にいる人数を表示する。資源ワールドの中では残りの滞在時間も表示する |
+| `/akspareearth reset [seed]` | 2 | 今の資源ワールドを削除して作り直す。シード値を指定できる |
+| `/akspareearth reset cancel` | 2 | 削除の予告中なら、削除を取り消す |
+| `/akspareearth reload` | 2 | 設定ファイルを読み直す |
+
+## 設定
+
+設定ファイルは `config/ak_spare_earth.json`（初回起動時に作る）。編集したら `/akspareearth reload` で読み直す。Mod Menu と YACL の両方を入れていれば、Mod Menu の一覧から設定画面を開ける。
+
+| キー | デフォルト | 説明 |
+| --- | --- | --- |
+| `deletionTiming` | `ON_EMPTY` | 削除タイミング |
+| `emptyGraceSeconds` | `60` | `ON_EMPTY` で、全員いなくなってから削除するまでの秒数 |
+| `intervalMinutes` | `1440` | `INTERVAL` のときのリセット間隔（分） |
+| `dailyResetTime` | `"04:00"` | `DAILY` のときのリセット時刻（HH:mm） |
+| `warningSeconds` | `300` | 削除予告を始める秒数（0 で予告しない） |
+| `regenerateImmediately` | `false` | 削除のすぐ後に次の世代を作るか（false なら次の入場時に作る） |
+| `worldBorderDiameter` | `10000` | ワールドボーダーの直径（次の世代から反映） |
+| `spawnSearchRadius` | `256` | 出現位置を探す最大半径 |
+| `spawnSpreadRadius` | `0` | 入場するたびに出現位置を最大この距離だけずらす（0 でずらさない） |
+| `allowSetRespawnInResourceWorld` | `false` | 資源ワールドでリスポーン地点の設定を許すか |
+| `allowPortals` | `false` | 資源ワールドでネザーポータル・エンドポータルを使えるようにするか |
+| `enterPermissionLevel` | `0` | `/akspareearth enter` に必要な権限レベル |
+| `enterCooldownSeconds` | `0` | 入場のクールダウン（秒） |
+| `stayLimitMinutes` | `90` | 一度に滞在できる時間（分、実時間）。0 で制限しない |
+| `stayLimitExemptAdmins` | `false` | 管理者とスペクテイターを滞在時間の制限から外すか |
+| `announceSeed` | `false` | 世代を作ったときにシード値をチャットに出すか |
+| `sleepSkipsNight` | `true` | 資源ワールドで 1 人でも寝たら朝にするか |
+| `disableJourneyMap` | `true` | 資源ワールドで JourneyMap の地図・ミニマップを使えなくするか |
+| `portalColor` | `"#5DBB3F"` | 入場用ポータルの色（`#RRGGBB`）。クライアント側の設定 |
+
+- メッセージ・設定画面は日本語だけ。
+- 本 Mod を入れていないクライアントでは、ポータルはネザーポータルと同じ紫で見える。
+
+## 開発
+
+Gradle プロジェクトは [Source/AkSpareEarth/](Source/AkSpareEarth/)。
+
+```sh
+cd Source/AkSpareEarth
+./gradlew build              # パッチを上げてビルド（成果物は build/libs/）
+./gradlew prereleaseBuild    # マイナーを上げてビルド
+./gradlew assemble           # バージョンを変えずにビルド
+./gradlew runClient          # 開発用クライアントで起動
+./gradlew runServer          # 開発用サーバーで起動
+./gradlew runClientGameTest  # 自動テスト（画面付きで 3 分半ほど）
+```
+
+- バージョンは `gradle.properties` の `version`。`build` / `prereleaseBuild` が成功したときだけ上がる。
+- GitHub Actions（[.github/workflows/build.yml](.github/workflows/build.yml)）は `assemble` でビルドする。
+
+### 資料
+
+| ファイル | 内容 |
+| --- | --- |
+| [Docs/設計書.md](Docs/設計書.md) | 基本設計（要件・仕様・設定・コマンド・テスト項目） |
+| [Docs/詳細設計書.md](Docs/詳細設計書.md) | 詳細設計（クラス構成・API・処理の流れ・Mixin・自動テスト） |
+| [TODO.todo](TODO.todo) | 未決定の仕様・確認待ちのテスト・将来の拡張 |
+
+## ライセンス
+
+未定（公開する前に決める）。
