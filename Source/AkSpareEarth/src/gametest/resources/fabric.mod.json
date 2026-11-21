@@ -11,7 +11,8 @@
 			"com.akf.sparearth.gametest.PortalGameTest",
 			"com.akf.sparearth.gametest.StayLimitGameTest",
 			"com.akf.sparearth.gametest.SpawnSpreadGameTest",
-			"com.akf.sparearth.gametest.NetherGameTest"
+			"com.akf.sparearth.gametest.NetherGameTest",
+			"com.akf.sparearth.gametest.NetherRulesGameTest"
 		]
 	},
 	"depends": {

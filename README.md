@@ -142,7 +142,7 @@ cd Source/AkSpareEarth
 ./gradlew assemble           # バージョンを変えずにビルド
 ./gradlew runClient          # 開発用クライアントで起動
 ./gradlew runServer          # 開発用サーバーで起動
-./gradlew runClientGameTest  # 自動テスト（画面付きで 3 分半ほど）
+./gradlew runClientGameTest  # 自動テスト（画面付きで 5 分ほど）
 ```
 
 - バージョンは `gradle.properties` の `version`。`build` / `prereleaseBuild` が成功したときだけ上がる。
