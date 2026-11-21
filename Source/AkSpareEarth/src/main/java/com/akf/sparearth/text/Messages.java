@@ -2,6 +2,7 @@ package com.akf.sparearth.text;
 
 import com.akf.sparearth.ModConstants;
 import com.akf.sparearth.player.ReturnKind;
+import com.akf.sparearth.world.ResourceWorldManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -10,6 +11,7 @@ import net.minecraft.network.chat.MutableComponent;
  * メッセージの組み立て（詳細設計 12.2）。
  * 初版は日本語だけ。翻訳キーと日本語の文（フォールバック）の組で作り、言語ファイルは作らない。
  * 多言語にするときは言語ファイルを足すだけでよい。
+ * 資源ワールドを指す所は name()（今の世代の名前）を %s で埋め込む（基本設計 9.2 の worldName）。
  */
 public final class Messages {
 	private Messages() {
@@ -19,22 +21,33 @@ public final class Messages {
 		return Component.translatableWithFallback("message." + ModConstants.MOD_ID + "." + name, japanese, args);
 	}
 
+	/** 名前の付いた世代が無いときの呼び名。 */
+	public static MutableComponent genericWorldName() {
+		return t("world_name.generic", "資源ワールド");
+	}
+
+	/** 今の資源ワールドの名前（ResourceWorldManager.displayName）。サーバーが動いていなければ「資源ワールド」。 */
+	public static Component name() {
+		ResourceWorldManager manager = ResourceWorldManager.get();
+		return manager != null ? manager.displayName() : genericWorldName();
+	}
+
 	// ---- 入場 ----
 
 	public static MutableComponent preparing() {
-		return t("preparing", "資源ワールドを準備しています…").withStyle(ChatFormatting.GRAY);
+		return t("preparing", "%sを準備しています…", name()).withStyle(ChatFormatting.GRAY);
 	}
 
 	public static MutableComponent alreadyInside() {
-		return t("already_inside", "すでに資源ワールドにいます。").withStyle(ChatFormatting.RED);
+		return t("already_inside", "すでに%sにいます。", name()).withStyle(ChatFormatting.RED);
 	}
 
 	public static MutableComponent alreadyPreparing() {
-		return t("already_preparing", "資源ワールドを準備しています。少し待ってください。").withStyle(ChatFormatting.YELLOW);
+		return t("already_preparing", "%sを準備しています。少し待ってください。", name()).withStyle(ChatFormatting.YELLOW);
 	}
 
 	public static MutableComponent rebuilding() {
-		return t("rebuilding", "資源ワールドを作り直しています。しばらくしてから入ってください。").withStyle(ChatFormatting.RED);
+		return t("rebuilding", "%sを作り直しています。しばらくしてから入ってください。", name()).withStyle(ChatFormatting.RED);
 	}
 
 	public static MutableComponent cooldown(long seconds) {
@@ -42,19 +55,19 @@ public final class Messages {
 	}
 
 	public static MutableComponent entryFailed() {
-		return t("entry_failed", "資源ワールドに入れませんでした。").withStyle(ChatFormatting.RED);
+		return t("entry_failed", "%sに入れませんでした。", name()).withStyle(ChatFormatting.RED);
 	}
 
 	public static MutableComponent entryCancelledByReset() {
-		return t("entry_cancelled_by_reset", "資源ワールドが作り直されたため、入場を取り消しました。").withStyle(ChatFormatting.RED);
+		return t("entry_cancelled_by_reset", "%sが作り直されたため、入場を取り消しました。", name()).withStyle(ChatFormatting.RED);
 	}
 
 	public static MutableComponent pearlBlocked() {
-		return t("pearl_blocked", "エンダーパールでは資源ワールドに入れません。").withStyle(ChatFormatting.RED);
+		return t("pearl_blocked", "エンダーパールでは%sに入れません。", name()).withStyle(ChatFormatting.RED);
 	}
 
 	public static MutableComponent portalNoPermission() {
-		return t("portal_no_permission", "このポータルから資源ワールドに入る権限がありません。").withStyle(ChatFormatting.RED);
+		return t("portal_no_permission", "このポータルから%sに入る権限がありません。", name()).withStyle(ChatFormatting.RED);
 	}
 
 	public static MutableComponent returnPortalHint() {
@@ -68,14 +81,14 @@ public final class Messages {
 	}
 
 	public static MutableComponent enterNotice() {
-		return t("enter_notice", "資源ワールドに入りました。置いたブロック・チェストの中身・落ちたアイテム（死んで落とした持ち物を含む）・連れてきた動物や乗り物は、資源ワールドを作り直すときに消えます。")
+		return t("enter_notice", "%1$sに入りました。置いたブロック・チェストの中身・落ちたアイテム（死んで落とした持ち物を含む）・連れてきた動物や乗り物は、%1$sを作り直すときに消えます。", name())
 				.withStyle(ChatFormatting.YELLOW);
 	}
 
 	// ---- 退出・帰還 ----
 
 	public static MutableComponent notInside() {
-		return t("not_inside", "資源ワールドにいません。").withStyle(ChatFormatting.RED);
+		return t("not_inside", "%sにいません。", name()).withStyle(ChatFormatting.RED);
 	}
 
 	private static MutableComponent place(ReturnKind kind) {
@@ -92,15 +105,15 @@ public final class Messages {
 
 	public static MutableComponent returnedByLogout(ReturnKind kind) {
 		MutableComponent message = switch (kind) {
-			case ENTRY_POINT -> t("returned_logout.entry_point", "資源ワールドでログアウトしたため、入場した場所に戻りました。");
-			case RESPAWN_POINT -> t("returned_logout.respawn_point", "資源ワールドでログアウトしたため、リスポーン地点に戻りました（入場した場所が使えなかったため）。");
-			case WORLD_SPAWN -> t("returned_logout.world_spawn", "資源ワールドでログアウトしたため、スポーン地点に戻りました（入場した場所・リスポーン地点が使えなかったため）。");
+			case ENTRY_POINT -> t("returned_logout.entry_point", "%sでログアウトしたため、入場した場所に戻りました。", name());
+			case RESPAWN_POINT -> t("returned_logout.respawn_point", "%sでログアウトしたため、リスポーン地点に戻りました（入場した場所が使えなかったため）。", name());
+			case WORLD_SPAWN -> t("returned_logout.world_spawn", "%sでログアウトしたため、スポーン地点に戻りました（入場した場所・リスポーン地点が使えなかったため）。", name());
 		};
 		return message.withStyle(ChatFormatting.YELLOW);
 	}
 
 	public static MutableComponent returnedByReset(ReturnKind kind) {
-		return t("returned_reset", "資源ワールドを作り直すため、%sに戻りました。", place(kind)).withStyle(ChatFormatting.YELLOW);
+		return t("returned_reset", "%sを作り直すため、%sに戻りました。", name(), place(kind)).withStyle(ChatFormatting.YELLOW);
 	}
 
 	public static MutableComponent returnedByTimeLimit(int limitMinutes, ReturnKind kind) {
@@ -111,11 +124,11 @@ public final class Messages {
 	// ---- 滞在時間 ----
 
 	public static MutableComponent stayBar(String remaining) {
-		return t("stay_bar", "資源ワールド 残り %s", remaining);
+		return t("stay_bar", "%s 残り %s", name(), remaining);
 	}
 
 	public static MutableComponent stayWarning(String remaining) {
-		return t("stay_warning", "資源ワールドの滞在時間は、あと %s です。", remaining).withStyle(ChatFormatting.YELLOW);
+		return t("stay_warning", "%sの滞在時間は、あと %s です。", name(), remaining).withStyle(ChatFormatting.YELLOW);
 	}
 
 	/** 死亡画面のまま滞在時間が切れて、リスポーンさせたとき（基本設計 8.6）。 */
@@ -125,38 +138,39 @@ public final class Messages {
 	}
 
 	public static MutableComponent stayLimitChanged() {
-		return t("stay_limit_changed", "設定が変わったため、60 秒後に資源ワールドから戻ります。").withStyle(ChatFormatting.YELLOW);
+		return t("stay_limit_changed", "設定が変わったため、60 秒後に%sから戻ります。", name()).withStyle(ChatFormatting.YELLOW);
 	}
 
 	// ---- 世代・削除 ----
 
-	public static MutableComponent created(long generation) {
-		return t("created", "資源ワールド 第 %s 世代を作成しました。", generation).withStyle(ChatFormatting.GREEN);
+	public static MutableComponent created() {
+		return t("created", "%sを作成しました。", name()).withStyle(ChatFormatting.GREEN);
 	}
 
-	public static MutableComponent createdWithSeed(long generation, long seed) {
-		return t("created_seed", "資源ワールド 第 %s 世代を作成しました（シード値：%s）。", generation, String.valueOf(seed))
+	public static MutableComponent createdWithSeed(long seed) {
+		return t("created_seed", "%sを作成しました（シード値：%s）。", name(), String.valueOf(seed))
 				.withStyle(ChatFormatting.GREEN);
 	}
 
-	public static MutableComponent deleted(long generation) {
-		return t("deleted", "資源ワールド 第 %s 世代を削除しました。", generation).withStyle(ChatFormatting.GRAY);
+	/** 削除し終わったとき。状態はもう NONE なので、消した世代の名前を受け取る。 */
+	public static MutableComponent deleted(Component worldName) {
+		return t("deleted", "%sを削除しました。", worldName).withStyle(ChatFormatting.GRAY);
 	}
 
 	/** ON_EMPTY で最後の 1 人が出たとき（基本設計 7.1）。 */
 	public static MutableComponent emptyWarning(String remaining) {
-		return t("empty_warning", "資源ワールドに誰もいなくなりました。%s 以内に誰も入らなければ、資源ワールドを削除します（落ちているアイテムも消えます）。", remaining)
+		return t("empty_warning", "%1$sに誰もいなくなりました。%2$s 以内に誰も入らなければ、%1$sを削除します（落ちているアイテムも消えます）。", name(), remaining)
 				.withStyle(ChatFormatting.GOLD);
 	}
 
 	public static MutableComponent deleteWarning(String remaining) {
-		return t("delete_warning", "資源ワールドは %s 後に作り直されます。中にいる人は戻されます。", remaining).withStyle(ChatFormatting.GOLD);
+		return t("delete_warning", "%sは %s 後に作り直されます。中にいる人は戻されます。", name(), remaining).withStyle(ChatFormatting.GOLD);
 	}
 
 	// ---- コマンド ----
 
 	public static MutableComponent resetStarted() {
-		return t("reset_started", "資源ワールドを削除します。").withStyle(ChatFormatting.YELLOW);
+		return t("reset_started", "%sを削除します。", name()).withStyle(ChatFormatting.YELLOW);
 	}
 
 	public static MutableComponent resetNoWorld() {
@@ -164,7 +178,7 @@ public final class Messages {
 	}
 
 	public static MutableComponent resetDeleting() {
-		return t("reset_deleting", "資源ワールドは削除中です。").withStyle(ChatFormatting.RED);
+		return t("reset_deleting", "%sは削除中です。", name()).withStyle(ChatFormatting.RED);
 	}
 
 	public static MutableComponent nextSeedSet(long seed) {
@@ -187,6 +201,18 @@ public final class Messages {
 		return t("reload_failed", "設定ファイルを読めなかったため、デフォルト値を使います。ログを確認してください。").withStyle(ChatFormatting.RED);
 	}
 
+	public static MutableComponent renamed(String worldName) {
+		return t("renamed", "今の世代の名前を「%s」にしました。", worldName).withStyle(ChatFormatting.GREEN);
+	}
+
+	public static MutableComponent renameCleared() {
+		return t("rename_cleared", "今の世代の名前を設定の書式に戻しました（%s）。", name()).withStyle(ChatFormatting.GREEN);
+	}
+
+	public static MutableComponent renameTooLong(int max) {
+		return t("rename_too_long", "名前は %s 文字までです。", max).withStyle(ChatFormatting.RED);
+	}
+
 	public static MutableComponent playerOnly() {
 		return t("player_only", "プレイヤーだけが実行できます。").withStyle(ChatFormatting.RED);
 	}
@@ -194,7 +220,7 @@ public final class Messages {
 	// ---- info ----
 
 	public static MutableComponent infoHeader() {
-		return t("info.header", "―― 資源ワールド ――").withStyle(ChatFormatting.AQUA);
+		return t("info.header", "―― %s ――", name()).withStyle(ChatFormatting.AQUA);
 	}
 
 	public static MutableComponent infoNone(long generation) {

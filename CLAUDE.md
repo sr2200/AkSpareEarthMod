@@ -49,6 +49,7 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 - 資源ワールドの地形は常に標準のオーバーワールド（現世がスーパーフラットでも使い回さない）。
 - 資源ワールドで 1 人でも寝たら朝にする（`sleepSkipsNight`、デフォルト true）。
 - levels マップの登録・登録解除は `LevelTaskQueue` で `END_SERVER_TICK` に回す（tick 中に変えると CME）。
+- メッセージ・ボスバーでは「資源ワールド」の代わりに今の世代の名前を出す（`worldName`、デフォルト「資源ワールド 第 {n} 世代」。`/akspareearth name` で世代ごとに上書き）。名前は `ResourceWorldManager.displayName()` の 1 か所で決める（詳細設計書 12.4。試して変える可能性あり）。
 - メッセージは日本語だけ。`Messages` で `Component.translatableWithFallback(キー, 日本語)` として作り、言語ファイルは作らない。
 - 入場用ポータルは、ネザーポータルの枠の素材違い（上辺・下辺がネザライトブロック、左辺・右辺がダイヤブロック、四隅は問わない）。枠はタグ `minecraft:nether_portal_frame` に足して認めさせる。ポータルブロックはバニラの `nether_portal` を使い回す（専用ブロックは登録しない）。資源ワールド側には帰還用ポータルを自動で作り、壊せなくする。中の色は緑で、クライアント側の設定 `portalColor` で変えられる（詳細設計書 12.1）。
 - クライアント用の Mixin は `ak_spare_earth.client.mixins.json`（client のソースセットの `com.akf.sparearth.mixin.client`）。Mixin のパッケージには Mixin 以外のクラスを置かない。

@@ -12,6 +12,7 @@ import com.akf.sparearth.text.Messages;
 import com.akf.sparearth.world.ResourceWorldManager;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -47,6 +48,11 @@ public final class SpareEarthCommand {
 								.executes(SpareEarthCommand::resetCancel))
 						.then(Commands.argument("seed", LongArgumentType.longArg())
 								.executes(ctx -> reset(ctx, LongArgumentType.getLong(ctx, "seed")))))
+				.then(Commands.literal("name")
+						.requires(SpareEarthPermissions::isAdmin)
+						.executes(ctx -> rename(ctx, null))
+						.then(Commands.argument("name", StringArgumentType.greedyString())
+								.executes(ctx -> rename(ctx, StringArgumentType.getString(ctx, "name")))))
 				.then(Commands.literal("reload")
 						.requires(SpareEarthPermissions::isAdmin)
 						.executes(SpareEarthCommand::reload)));
@@ -186,6 +192,30 @@ public final class SpareEarthCommand {
 			return 0;
 		}
 		manager.broadcast(Messages.resetCancelled());
+		return 1;
+	}
+
+	/** 今の世代に名前を付ける。name が null なら設定の worldName に戻す（基本設計 10章）。 */
+	private static int rename(CommandContext<CommandSourceStack> ctx, String name) {
+		CommandSourceStack source = ctx.getSource();
+		ResourceWorldManager manager = manager(source);
+		if (manager == null) {
+			return 0;
+		}
+		if (name != null && !SpareEarthConfig.isValidWorldName(name)) {
+			source.sendFailure(Messages.renameTooLong(SpareEarthConfig.WORLD_NAME_MAX_LENGTH));
+			return 0;
+		}
+		if (!manager.rename(name)) {
+			source.sendFailure(manager.status() == WorldStatus.DELETING ? Messages.resetDeleting() : Messages.resetNoWorld());
+			return 0;
+		}
+		if (name != null) {
+			String trimmed = name.trim();
+			source.sendSuccess(() -> Messages.renamed(trimmed), true);
+		} else {
+			source.sendSuccess(Messages::renameCleared, true);
+		}
 		return 1;
 	}
 

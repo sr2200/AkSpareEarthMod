@@ -140,6 +140,12 @@ public final class ConfigManager {
 		} else {
 			c.portalColor = c.portalColor.trim().toUpperCase(java.util.Locale.ROOT);
 		}
+		if (!SpareEarthConfig.isValidWorldName(c.worldName)) {
+			warn("worldName", c.worldName);
+			c.worldName = d.worldName;
+		} else {
+			c.worldName = c.worldName.trim();
+		}
 	}
 
 	private static int range(String key, int value, int min, int max, int def) {

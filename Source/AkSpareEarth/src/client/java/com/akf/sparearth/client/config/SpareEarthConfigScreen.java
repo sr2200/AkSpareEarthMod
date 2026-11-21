@@ -116,6 +116,18 @@ public final class SpareEarthConfigScreen {
 				defaults.sleepSkipsNight, () -> edit.sleepSkipsNight, v -> edit.sleepSkipsNight = v));
 
 		// ---- その他 ----
+		other.option(Option.<String>createBuilder()
+				.name(t("worldName", "資源ワールドの名前"))
+				.description(OptionDescription.of(t("worldName.desc",
+						"メッセージやボスバーに出す名前。{n} は世代番号になる。/akspareearth name で付けた名前があればそちらが優先される。空・"
+								+ SpareEarthConfig.WORLD_NAME_MAX_LENGTH + " 文字を超える値は保存されません")))
+				.binding(defaults.worldName, () -> edit.worldName, v -> {
+					if (SpareEarthConfig.isValidWorldName(v)) {
+						edit.worldName = v.trim();
+					}
+				})
+				.controller(StringControllerBuilder::create)
+				.build());
 		other.option(intOption("worldBorderDiameter", "ワールドボーダーの直径",
 				"資源ワールドのワールドボーダーの直径（ブロック）。次の世代から反映される",
 				1000, 59999968, defaults.worldBorderDiameter, () -> edit.worldBorderDiameter, v -> edit.worldBorderDiameter = v));

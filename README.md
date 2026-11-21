@@ -80,6 +80,7 @@ D . . D
 | `/akspareearth info` | 0 | 世代番号・作成日時・削除予定・中にいる人数を表示する。資源ワールドの中では残りの滞在時間も表示する |
 | `/akspareearth reset [seed]` | 2 | 今の資源ワールドを削除して作り直す。シード値を指定できる |
 | `/akspareearth reset cancel` | 2 | 削除の予告中なら、削除を取り消す |
+| `/akspareearth name [名前]` | 2 | 今の世代に名前を付ける（メッセージ・ボスバーに出る）。名前を省くと `worldName` の書式に戻す |
 | `/akspareearth reload` | 2 | 設定ファイルを読み直す |
 
 ## 設定
@@ -106,6 +107,7 @@ D . . D
 | `announceSeed` | `false` | 世代を作ったときにシード値をチャットに出すか |
 | `sleepSkipsNight` | `true` | 資源ワールドで 1 人でも寝たら朝にするか |
 | `disableJourneyMap` | `true` | 資源ワールドで JourneyMap の地図・ミニマップを使えなくするか |
+| `worldName` | `"資源ワールド 第 {n} 世代"` | 資源ワールドの名前（メッセージ・ボスバーに出る）。`{n}` は世代番号 |
 | `portalColor` | `"#5DBB3F"` | 入場用ポータルの色（`#RRGGBB`）。クライアント側の設定 |
 
 - メッセージ・設定画面は日本語だけ。

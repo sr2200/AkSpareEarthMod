@@ -37,7 +37,8 @@ public final class ResourceWorldState extends SavedData {
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, EntryPoint.CODEC).optionalFieldOf("entryPoints", Map.of())
 					.forGetter(s -> s.entryPoints),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("lastEntry", Map.of())
-					.forGetter(s -> s.lastEntry)
+					.forGetter(s -> s.lastEntry),
+			Codec.STRING.optionalFieldOf("customName").forGetter(s -> Optional.ofNullable(s.customName))
 	).apply(i, ResourceWorldState::new));
 
 	public static final SavedDataType<ResourceWorldState> TYPE = new SavedDataType<>(
@@ -67,6 +68,8 @@ public final class ResourceWorldState extends SavedData {
 	public final Map<UUID, EntryPoint> entryPoints;
 	/** クールダウン用の最終入場時刻（エポックミリ秒）。 */
 	public final Map<UUID, Long> lastEntry;
+	/** /akspareearth name で付けた今の世代の名前。無ければ設定の worldName を使う。世代を作るときに消す。 */
+	public @Nullable String customName;
 
 	public ResourceWorldState() {
 		this.pendingNotify = new HashMap<>();
@@ -77,7 +80,7 @@ public final class ResourceWorldState extends SavedData {
 	private ResourceWorldState(long generation, WorldStatus status, long seed, long createdAt, long deleteAt,
 							   Optional<Long> nextSeed, Optional<BlockPos> spawnPos, Optional<BlockPos> returnPortal,
 							   Map<UUID, ReturnKind> pendingNotify, Map<UUID, EntryPoint> entryPoints,
-							   Map<UUID, Long> lastEntry) {
+							   Map<UUID, Long> lastEntry, Optional<String> customName) {
 		this.generation = generation;
 		this.status = status;
 		this.seed = seed;
@@ -89,6 +92,7 @@ public final class ResourceWorldState extends SavedData {
 		this.pendingNotify = new HashMap<>(pendingNotify);
 		this.entryPoints = new HashMap<>(entryPoints);
 		this.lastEntry = new HashMap<>(lastEntry);
+		this.customName = customName.orElse(null);
 	}
 
 	public static ResourceWorldState get(MinecraftServer server) {

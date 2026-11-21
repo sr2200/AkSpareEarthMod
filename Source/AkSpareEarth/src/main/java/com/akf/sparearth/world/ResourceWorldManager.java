@@ -192,6 +192,7 @@ public final class ResourceWorldManager {
 		state.deleteAt = scheduler.computeDeleteAt(state.createdAt, config);
 		state.spawnPos = null;
 		state.returnPortal = null;
+		state.customName = null;
 		state.status = WorldStatus.ACTIVE;
 		state.setDirty();
 
@@ -206,8 +207,8 @@ public final class ResourceWorldManager {
 
 		AKSpareEarth.LOGGER.info("Resource world generation {} created (seed={})", state.generation, seed);
 		broadcast(config.announceSeed
-				? Messages.createdWithSeed(state.generation, seed)
-				: Messages.created(state.generation));
+				? Messages.createdWithSeed(seed)
+				: Messages.created());
 		return level;
 	}
 
@@ -292,13 +293,14 @@ public final class ResourceWorldManager {
 	}
 
 	private void finishDeletion(long generation) {
+		Component deletedName = displayName();  // NONE にする前の（消した世代の）名前
 		state.status = WorldStatus.NONE;
 		state.spawnPos = null;
 		state.returnPortal = null;
 		state.deleteAt = 0;
 		state.setDirty();
 		if (generation > 0) {
-			broadcast(Messages.deleted(generation));
+			broadcast(Messages.deleted(deletedName));
 		}
 		if (ConfigManager.get().regenerateImmediately) {
 			ensureCreated();
@@ -375,6 +377,30 @@ public final class ResourceWorldManager {
 		if (config.disableJourneyMap && !old.disableJourneyMap) {
 			JourneyMapCompat.requestApply();
 		}
+	}
+
+	// ---- 名前 ----
+
+	/**
+	 * 資源ワールドの名前（メッセージに出すもの）。/akspareearth name の名前があればそれ、無ければ設定の worldName。
+	 * 未生成（NONE）なら名前の付いた世代が無いので「資源ワールド」。
+	 */
+	public Component displayName() {
+		if (state.status == WorldStatus.NONE || state.generation <= 0) {
+			return Messages.genericWorldName();
+		}
+		String name = state.customName != null ? state.customName : ConfigManager.get().formatWorldName(state.generation);
+		return Component.literal(name);
+	}
+
+	/** 今の世代の名前を付ける。null なら設定の worldName に戻す。名前を付けられる世代が無ければ false。 */
+	public boolean rename(String name) {
+		if (state.status != WorldStatus.ACTIVE && state.status != WorldStatus.PENDING_DELETE) {
+			return false;
+		}
+		state.customName = name != null ? name.trim() : null;
+		state.setDirty();
+		return true;
 	}
 
 	// ---- 補助 ----

@@ -32,8 +32,23 @@ public final class SpareEarthConfig {
 	public boolean disableJourneyMap = true;
 	/** 入場用ポータルの中の色（#RRGGBB）。クライアント側で使う（詳細設計 12.1）。 */
 	public String portalColor = DEFAULT_PORTAL_COLOR;
+	/** 資源ワールドの名前の書式。{n} を世代番号に置き換える（基本設計 9.2）。/akspareearth name で世代ごとに上書きできる。 */
+	public String worldName = DEFAULT_WORLD_NAME;
 
 	public static final String DEFAULT_PORTAL_COLOR = "#5DBB3F";
+	public static final String DEFAULT_WORLD_NAME = "資源ワールド 第 {n} 世代";
+	/** 名前の長さの上限（書式・コマンドの名前とも）。 */
+	public static final int WORLD_NAME_MAX_LENGTH = 64;
+
+	/** 名前として使えるか（空白だけ・長すぎるものは使えない）。 */
+	public static boolean isValidWorldName(String text) {
+		return text != null && !text.isBlank() && text.trim().length() <= WORLD_NAME_MAX_LENGTH;
+	}
+
+	/** worldName の {n} を世代番号に置き換える。 */
+	public String formatWorldName(long generation) {
+		return worldName.replace("{n}", String.valueOf(generation));
+	}
 
 	/** #RRGGBB を 0xRRGGBB にする。読めなければ -1。 */
 	public static int parseColor(String text) {
@@ -99,6 +114,7 @@ public final class SpareEarthConfig {
 		c.sleepSkipsNight = sleepSkipsNight;
 		c.disableJourneyMap = disableJourneyMap;
 		c.portalColor = portalColor;
+		c.worldName = worldName;
 		return c;
 	}
 }
