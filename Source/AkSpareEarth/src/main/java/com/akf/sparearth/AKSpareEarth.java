@@ -31,23 +31,12 @@ public class AKSpareEarth implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> JourneyMapCompat.requestApply());
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			JourneyMapCompat.reset();
-			ResourceWorldManager manager = ResourceWorldManager.get(server);
-			if (manager != null) {
-				manager.onServerStopping();
-			}
+			ResourceWorldManager.stoppingAll(server);
 		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
-			ResourceWorldManager manager = ResourceWorldManager.get(server);
-			if (manager != null) {
-				manager.onServerStopped();
-			}
-		});
+		ServerLifecycleEvents.SERVER_STOPPED.register(ResourceWorldManager::stoppedAll);
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			JourneyMapCompat.tick();
-			ResourceWorldManager manager = ResourceWorldManager.get(server);
-			if (manager != null) {
-				manager.tick();
-			}
+			ResourceWorldManager.tickAll(server);
 		});
 
 		ServerPlayerEvents.LEAVE.register(PlayerGuard::onLeave);

@@ -1,9 +1,8 @@
 package com.akf.sparearth.schedule;
 
 import com.akf.sparearth.AKSpareEarth;
-import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.config.DeletionTiming;
-import com.akf.sparearth.config.SpareEarthConfig;
+import com.akf.sparearth.config.DimensionSettings;
 import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.data.WorldStatus;
 import com.akf.sparearth.text.Messages;
@@ -39,18 +38,18 @@ public final class DeletionScheduler {
 	// ---- 削除予定時刻 ----
 
 	/** 世代を作ったとき・設定を読み直したときの削除予定時刻（INTERVAL / DAILY 以外は 0）。 */
-	public long computeDeleteAt(long createdAt, SpareEarthConfig config) {
-		return switch (config.deletionTiming) {
-			case INTERVAL -> createdAt + config.intervalMinutes * 60_000L;
+	public long computeDeleteAt(long createdAt, DimensionSettings config) {
+		return switch (config.deletionTiming()) {
+			case INTERVAL -> createdAt + config.intervalMinutes() * 60_000L;
 			case DAILY -> nextDailyReset(createdAt, config.dailyResetLocalTime());
 			default -> 0L;
 		};
 	}
 
 	/** reset cancel のあとの削除予定時刻（次の周期）。 */
-	public long nextDeleteAtAfterCancel(long now, SpareEarthConfig config) {
-		return switch (config.deletionTiming) {
-			case INTERVAL -> now + config.intervalMinutes * 60_000L;
+	public long nextDeleteAtAfterCancel(long now, DimensionSettings config) {
+		return switch (config.deletionTiming()) {
+			case INTERVAL -> now + config.intervalMinutes() * 60_000L;
 			case DAILY -> nextDailyReset(now + 1000L, config.dailyResetLocalTime());
 			default -> 0L;
 		};
@@ -108,9 +107,9 @@ public final class DeletionScheduler {
 		ResourceWorldState state = manager.state();
 		// 予告中に、予告しないモードや予告の範囲外に変わったら稼働中に戻す
 		if (state.status == WorldStatus.PENDING_DELETE) {
-			SpareEarthConfig config = ConfigManager.get();
+			DimensionSettings config = manager.settings();
 			long remaining = state.deleteAt - System.currentTimeMillis();
-			if (!config.deletionTiming.isScheduled() || remaining > config.warningSeconds * 1000L) {
+			if (!config.deletionTiming().isScheduled() || remaining > config.warningSeconds() * 1000L) {
 				state.status = WorldStatus.ACTIVE;
 				state.setDirty();
 			}
@@ -129,8 +128,8 @@ public final class DeletionScheduler {
 		if (level == null) {
 			return;  // 作成待ち
 		}
-		SpareEarthConfig config = ConfigManager.get();
-		switch (config.deletionTiming) {
+		DimensionSettings config = manager.settings();
+		switch (config.deletionTiming()) {
 			case ON_EMPTY -> tickOnEmpty(level, config);
 			case INTERVAL, DAILY -> tickScheduled(state, config);
 			default -> {
@@ -138,7 +137,7 @@ public final class DeletionScheduler {
 		}
 	}
 
-	private void tickOnEmpty(ServerLevel level, SpareEarthConfig config) {
+	private void tickOnEmpty(ServerLevel level, DimensionSettings config) {
 		boolean empty = level.players().isEmpty() && !manager.entryService().hasPendingEntries();
 		if (!empty) {
 			everEntered = true;
@@ -153,17 +152,17 @@ public final class DeletionScheduler {
 		if (occupied) {
 			// 最後の 1 人が出た：猶予時間を予告する（基本設計 7.1）。起動時に開き直しただけのときは出さない
 			occupied = false;
-			if (config.emptyGraceSeconds > emptySeconds) {
-				manager.broadcast(Messages.emptyWarning(Messages.formatWarning(config.emptyGraceSeconds)));
+			if (config.emptyGraceSeconds() > emptySeconds) {
+				manager.broadcast(Messages.emptyWarning(manager.displayName(), Messages.formatWarning(config.emptyGraceSeconds())));
 			}
 		}
-		if (emptySeconds >= config.emptyGraceSeconds) {
-			AKSpareEarth.LOGGER.info("Resource world is empty for {} seconds. Deleting.", emptySeconds);
+		if (emptySeconds >= config.emptyGraceSeconds()) {
+			AKSpareEarth.LOGGER.info("{} is empty for {} seconds. Deleting.", manager.dimension().key().identifier(), emptySeconds);
 			manager.startDeletion();
 		}
 	}
 
-	private void tickScheduled(ResourceWorldState state, SpareEarthConfig config) {
+	private void tickScheduled(ResourceWorldState state, DimensionSettings config) {
 		if (state.deleteAt <= 0) {
 			state.deleteAt = computeDeleteAt(state.createdAt, config);
 			state.setDirty();
@@ -171,11 +170,11 @@ public final class DeletionScheduler {
 		long now = System.currentTimeMillis();
 		long remaining = (long) Math.ceil((state.deleteAt - now) / 1000.0);
 		if (remaining <= 0) {
-			AKSpareEarth.LOGGER.info("Resource world reached its reset time. Deleting.");
+			AKSpareEarth.LOGGER.info("{} reached its reset time. Deleting.", manager.dimension().key().identifier());
 			manager.startDeletion();
 			return;
 		}
-		if (config.warningSeconds <= 0 || remaining > config.warningSeconds) {
+		if (config.warningSeconds() <= 0 || remaining > config.warningSeconds()) {
 			return;
 		}
 		if (state.status == WorldStatus.ACTIVE) {
@@ -183,23 +182,23 @@ public final class DeletionScheduler {
 			state.status = WorldStatus.PENDING_DELETE;
 			state.setDirty();
 			lastWarnedSeconds = remaining;
-			manager.broadcast(Messages.deleteWarning(Messages.formatWarning(remaining)));
+			manager.broadcast(Messages.deleteWarning(manager.displayName(), Messages.formatWarning(remaining)));
 			return;
 		}
 		long warn = -1;
 		for (int w : WARN_SECONDS) {
-			if (w >= remaining && w < lastWarnedSeconds && w <= config.warningSeconds) {
+			if (w >= remaining && w < lastWarnedSeconds && w <= config.warningSeconds()) {
 				warn = w;  // 小さいほうへ更新していき、条件に合う最小の値を選ぶ
 			}
 		}
 		if (warn > 0) {
 			lastWarnedSeconds = warn;
-			manager.broadcast(Messages.deleteWarning(Messages.formatWarning(warn)));
+			manager.broadcast(Messages.deleteWarning(manager.displayName(), Messages.formatWarning(warn)));
 		}
 	}
 
 	/** /akspareearth info 用：次の削除の説明。 */
 	public DeletionTiming timing() {
-		return ConfigManager.get().deletionTiming;
+		return manager.settings().deletionTiming();
 	}
 }

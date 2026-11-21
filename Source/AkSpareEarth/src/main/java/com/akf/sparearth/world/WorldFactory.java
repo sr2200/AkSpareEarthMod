@@ -10,12 +10,13 @@ import java.nio.file.Path;
 /** ディメンションの生成・破棄（詳細設計 4.1）。将来ライブラリ版に差し替えられるようにインターフェースにしている。 */
 public interface WorldFactory {
 	/**
-	 * 資源ワールドを作って登録する。
+	 * 資源ワールド（または資源ネザー）を作って登録する。
 	 * サーバースレッドの、ワールドの tick の外（LevelTaskQueue・SERVER_STARTED）から呼ぶこと。
 	 *
-	 * @param fresh true なら新しい世代として作る（ワールドボーダーを設定する）。false なら保存済みの世代を開き直す
+	 * @param dimension 作る次元の種類（地形とディメンション ID が決まる）
+	 * @param fresh     true なら新しい世代として作る（ワールドボーダーを設定する）。false なら保存済みの世代を開き直す
 	 */
-	ServerLevel create(MinecraftServer server, ResourceKey<Level> key, long seed, boolean fresh);
+	ServerLevel create(MinecraftServer server, ResourceDimension dimension, long seed, boolean fresh);
 
 	/** 登録を外してアンロードする（チャンクは保存しない）。呼んでよい場所は create と同じ。 */
 	void unload(MinecraftServer server, ServerLevel level);

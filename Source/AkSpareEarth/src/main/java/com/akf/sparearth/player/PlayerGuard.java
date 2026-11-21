@@ -5,6 +5,7 @@ import com.akf.sparearth.ModConstants;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.text.Messages;
+import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.world.ResourceWorldManager;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -18,15 +19,18 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 強制転送とリスポーン地点の制御（基本設計 8章、詳細設計 7章）。
+ * 強制転送とリスポーン地点の制御（基本設計 8章、詳細設計 7章）。資源ワールド・資源ネザーで共通。
  * 第 1 層：ログオフ時（LEAVE）。第 2 層：ログイン時（PrepareSpawnTaskMixin → JOIN で確認し直す）。
  */
 public final class PlayerGuard {
+	/** 第 2 層で位置を置き換えた人の記録。どの次元にいたか（通知の登録先）と、仮に出現させた場所。 */
+	private record Relocation(ResourceDimension from, ReturnKind provisional) {
+	}
+
 	/**
-	 * 第 2 層で位置を置き換えた人と、仮に出現させた場所（ENTRY_POINT か WORLD_SPAWN）。
-	 * JOIN で確認し直して消す。乗り物の読み込みを止めるのにも使う（ServerPlayerLoadMixin）。
+	 * 第 2 層で位置を置き換えた人。JOIN で確認し直して消す。乗り物の読み込みを止めるのにも使う（ServerPlayerLoadMixin）。
 	 */
-	private static final Map<UUID, ReturnKind> RELOCATED = new ConcurrentHashMap<>();
+	private static final Map<UUID, Relocation> RELOCATED = new ConcurrentHashMap<>();
 
 	private PlayerGuard() {
 	}
@@ -39,39 +43,40 @@ public final class PlayerGuard {
 	// ---- 第 1 層：ログオフ（詳細設計 7.2） ----
 
 	public static void onLeave(ServerPlayer player) {
-		ResourceWorldManager manager = ResourceWorldManager.get(player.level().getServer());
-		if (manager == null) {
-			return;
+		MinecraftServer server = player.level().getServer();
+		ResourceWorldManager inside = ResourceWorldManager.of(player.level());
+		if (inside != null) {
+			inside.entryService().leave(player, LeaveReason.LOGOUT);
 		}
-		if (ModConstants.isResourceLevel(player.level())) {
-			manager.entryService().leave(player, LeaveReason.LOGOUT);
+		for (ResourceWorldManager m : ResourceWorldManager.all(server)) {
+			m.stayTimer().stop(player);
 		}
-		manager.stayTimer().stop(player);
 	}
 
 	// ---- 第 2 層：ログイン（詳細設計 7.3） ----
 
 	/**
-	 * PrepareSpawnTask.start から呼ばれる。保存された位置が資源ワールドなら、入場地点か EMPTY（スポーン地点）に置き換える。
-	 * 資源ワールドが今も存在していても置き換える。
+	 * PrepareSpawnTask.start から呼ばれる。保存された位置が資源ワールド・資源ネザーなら、入場地点か EMPTY（スポーン地点）に置き換える。
+	 * その次元が今も存在していても置き換える。
 	 */
 	public static ServerPlayer.SavedPosition relocateOnLogin(MinecraftServer server, UUID uuid,
 															 ServerPlayer.SavedPosition saved) {
-		if (saved.dimension().filter(ModConstants::isResourceLevel).isEmpty()) {
+		ResourceDimension dimension = saved.dimension().map(ResourceDimension::of).orElse(null);
+		if (dimension == null) {
 			return saved;
 		}
-		ResourceWorldState state = ResourceWorldState.get(server);
+		ResourceWorldState state = ResourceWorldState.get(server, dimension);
 		EntryPoint entry = state.entryPoints.remove(uuid);
 		state.setDirty();
 		if (entry != null && !ModConstants.isResourceLevel(entry.dimension()) && server.getLevel(entry.dimension()) != null) {
-			RELOCATED.put(uuid, ReturnKind.ENTRY_POINT);
-			AKSpareEarth.LOGGER.info("Player {} was saved in the resource world. Moving to the entry point.", uuid);
+			RELOCATED.put(uuid, new Relocation(dimension, ReturnKind.ENTRY_POINT));
+			AKSpareEarth.LOGGER.info("Player {} was saved in {}. Moving to the entry point.", uuid, dimension.key().identifier());
 			// Vec2 は (yaw, pitch) の順（バニラの PrepareSpawnTask と同じ）
 			return new ServerPlayer.SavedPosition(Optional.of(entry.dimension()), Optional.of(entry.pos()),
 					Optional.of(new Vec2(entry.yRot(), entry.xRot())));
 		}
-		RELOCATED.put(uuid, ReturnKind.WORLD_SPAWN);
-		AKSpareEarth.LOGGER.info("Player {} was saved in the resource world. Moving to the world spawn.", uuid);
+		RELOCATED.put(uuid, new Relocation(dimension, ReturnKind.WORLD_SPAWN));
+		AKSpareEarth.LOGGER.info("Player {} was saved in {}. Moving to the world spawn.", uuid, dimension.key().identifier());
 		return ServerPlayer.SavedPosition.EMPTY;
 	}
 
@@ -83,33 +88,40 @@ public final class PlayerGuard {
 	/** JOIN：第 2 層で置き換えた人を確認し直し、強制転送したことを通知する（詳細設計 7.3・7.4）。 */
 	public static void onJoin(ServerPlayer player) {
 		MinecraftServer server = player.level().getServer();
-		ResourceWorldState state = ResourceWorldState.get(server);
 		UUID uuid = player.getUUID();
 
-		ReturnKind provisional = RELOCATED.remove(uuid);
-		if (provisional != null) {
-			ReturnKind kind = recheck(player, provisional);
+		Relocation relocation = RELOCATED.remove(uuid);
+		if (relocation != null) {
+			ReturnKind kind = recheck(player, relocation.provisional());
 			player.setPortalCooldown();  // 入場用ポータルの中に戻ったとき、すぐまた入らないように（詳細設計 12.1）
+			ResourceWorldState state = ResourceWorldState.get(server, relocation.from());
 			state.pendingNotify.put(uuid, kind);
 			state.setDirty();
-		} else if (ModConstants.isResourceLevel(player.level())) {
-			// 念のため（第 2 層をすり抜けた場合）
-			ReturnDestination.Result result = ReturnDestination.of(player, ReturnKind.RESPAWN_POINT);
-			player.teleport(result.transition());
-			player.setPortalCooldown();
-			state.pendingNotify.put(uuid, result.kind());
-			state.setDirty();
+		} else {
+			ResourceDimension inside = ResourceDimension.of(player.level());
+			if (inside != null) {
+				// 念のため（第 2 層をすり抜けた場合）
+				ReturnDestination.Result result = ReturnDestination.of(player, ReturnKind.RESPAWN_POINT);
+				player.teleport(result.transition());
+				player.setPortalCooldown();
+				ResourceWorldState state = ResourceWorldState.get(server, inside);
+				state.pendingNotify.put(uuid, result.kind());
+				state.setDirty();
+			}
 		}
 
-		ReturnKind notify = state.pendingNotify.remove(uuid);
-		if (notify != null) {
-			state.setDirty();
-			player.sendSystemMessage(Messages.returnedByLogout(notify));
+		for (ResourceDimension d : ResourceDimension.values()) {
+			ResourceWorldState state = ResourceWorldState.get(server, d);
+			ReturnKind notify = state.pendingNotify.remove(uuid);
+			if (notify != null) {
+				state.setDirty();
+				player.sendSystemMessage(Messages.returnedByLogout(Messages.nameOf(d), notify));
+			}
 		}
 	}
 
 	private static ReturnKind recheck(ServerPlayer player, ReturnKind provisional) {
-		// ワールドのスポーン地点が資源ワールドに設定されていた場合など、資源ワールドに出てしまったとき
+		// ワールドのスポーン地点が資源ワールドに設定されていた場合など、使い捨ての次元に出てしまったとき
 		if (ModConstants.isResourceLevel(player.level())) {
 			ReturnDestination.Result result = ReturnDestination.of(player, ReturnKind.RESPAWN_POINT);
 			player.teleport(result.transition());
@@ -136,39 +148,35 @@ public final class PlayerGuard {
 
 	/** AFTER_PLAYER_CHANGE_LEVEL。 */
 	public static void onChangeLevel(ServerPlayer player, ServerLevel origin, ServerLevel destination) {
-		ResourceWorldManager manager = ResourceWorldManager.get(player.level().getServer());
-		if (manager == null) {
-			return;
-		}
-		if (ModConstants.isResourceLevel(origin)) {
+		ResourceWorldManager from = ResourceWorldManager.of(origin);
+		if (from != null) {
 			// /tp など、Mod を通らない移動でも入場地点を消す
-			if (manager.state().entryPoints.remove(player.getUUID()) != null) {
-				manager.state().setDirty();
+			if (from.state().entryPoints.remove(player.getUUID()) != null) {
+				from.state().setDirty();
 			}
-			manager.stayTimer().stop(player);
+			from.stayTimer().stop(player);
 		}
-		if (ModConstants.isResourceLevel(destination)) {
-			manager.stayTimer().start(player);
-			manager.scheduler().onPlayerEntered();
+		ResourceWorldManager to = ResourceWorldManager.of(destination);
+		if (to != null) {
+			to.stayTimer().start(player);
+			to.scheduler().onPlayerEntered();
 		}
 	}
 
 	/** AFTER_RESPAWN。 */
 	public static void onRespawn(ServerPlayer oldPlayer, ServerPlayer newPlayer, boolean alive) {
-		ResourceWorldManager manager = ResourceWorldManager.get(newPlayer.level().getServer());
-		if (manager == null) {
-			return;
-		}
-		if (ModConstants.isResourceLevel(oldPlayer.level())) {
-			if (manager.state().entryPoints.remove(oldPlayer.getUUID()) != null) {
-				manager.state().setDirty();
+		ResourceWorldManager from = ResourceWorldManager.of(oldPlayer.level());
+		if (from != null) {
+			if (from.state().entryPoints.remove(oldPlayer.getUUID()) != null) {
+				from.state().setDirty();
 			}
-			manager.stayTimer().stop(oldPlayer);
+			from.stayTimer().stop(oldPlayer);
 		}
-		if (ModConstants.isResourceLevel(newPlayer.level())) {
-			// 資源ワールドのベッドにリスポーンした（基本設計 12.1）
-			manager.stayTimer().start(newPlayer);
-			manager.scheduler().onPlayerEntered();
+		ResourceWorldManager to = ResourceWorldManager.of(newPlayer.level());
+		if (to != null) {
+			// 資源ワールドのベッド・資源ネザーのリスポーンアンカーにリスポーンした（基本設計 12.1）
+			to.stayTimer().start(newPlayer);
+			to.scheduler().onPlayerEntered();
 		}
 	}
 

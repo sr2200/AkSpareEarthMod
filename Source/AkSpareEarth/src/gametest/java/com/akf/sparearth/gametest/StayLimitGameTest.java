@@ -31,7 +31,7 @@ public class StayLimitGameTest implements FabricClientGameTest {
 
 			// ---- T21・T25・T67：時間切れで入場した場所に戻る（ソロプレイの持ち主でも、デフォルトでは制限がかかる） ----
 			enterFrom(ctx, server);
-			long remaining = server.computeOnServer(s -> com.akf.sparearth.world.ResourceWorldManager.get(s)
+			long remaining = server.computeOnServer(s -> com.akf.sparearth.world.ResourceWorldManager.get(s, com.akf.sparearth.world.ResourceDimension.OVERWORLD)
 					.stayTimer().remainingMs(player(s)));
 			check(remaining > 30_000 && remaining <= 60_000, "remaining should be about 1 minute: " + remaining);
 			playerCommand(ctx, "akspareearth info");
@@ -63,7 +63,7 @@ public class StayLimitGameTest implements FabricClientGameTest {
 			clearMessages();
 			enterFrom(ctx, server);
 			ctx.waitTicks(40);
-			long exempt = server.computeOnServer(s -> com.akf.sparearth.world.ResourceWorldManager.get(s)
+			long exempt = server.computeOnServer(s -> com.akf.sparearth.world.ResourceWorldManager.get(s, com.akf.sparearth.world.ResourceDimension.OVERWORLD)
 					.stayTimer().remainingMs(player(s)));
 			check(exempt == -1, "exempt player should not be counted: " + exempt);
 			playerCommand(ctx, "akspareearth info");

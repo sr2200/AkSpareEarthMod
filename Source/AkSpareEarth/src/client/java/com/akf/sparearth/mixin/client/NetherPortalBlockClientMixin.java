@@ -13,13 +13,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 入場用ポータルから出る粒子の色を portalColor にする（詳細設計 12.1）。 */
+/** 入場用ポータルから出る粒子の色を portalColor（資源ネザー行きは netherPortalColor）にする（詳細設計 12.1）。 */
 @Mixin(NetherPortalBlock.class)
 public abstract class NetherPortalBlockClientMixin {
 	@Inject(method = "animateTick", at = @At("HEAD"))
 	private void akse$beginColor(BlockState state, Level level, BlockPos pos, RandomSource random, CallbackInfo ci) {
-		if (level.isClientSide() && PortalFrame.isSpare(level, pos)) {
-			PortalParticleColor.begin(ConfigManager.get().portalRgb());
+		if (level.isClientSide()) {
+			PortalFrame.Kind kind = PortalFrame.classifyAt(level, pos);
+			if (kind.isSpare()) {
+				PortalParticleColor.begin(ConfigManager.get().portalRgb(kind.target()));
+			}
 		}
 	}
 

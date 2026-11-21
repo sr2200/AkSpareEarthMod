@@ -2,6 +2,7 @@
 	"replace": false,
 	"values": [
 		"minecraft:netherite_block",
-		"minecraft:diamond_block"
+		"minecraft:diamond_block",
+		"minecraft:ancient_debris"
 	]
 }

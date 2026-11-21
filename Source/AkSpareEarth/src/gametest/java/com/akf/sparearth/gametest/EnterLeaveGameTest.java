@@ -45,7 +45,7 @@ public class EnterLeaveGameTest implements FabricClientGameTest {
 				check(state.status == WorldStatus.ACTIVE, "status should be ACTIVE: " + state.status);
 				check(state.generation == 1, "first generation should be 1: " + state.generation);  // 作るときに 1 増やす（詳細設計 8.2）
 				check(state.spawnPos != null && state.returnPortal != null, "spawnPos / returnPortal should be set");
-				var level = ResourceWorldManager.get(s).level();
+				var level = ResourceWorldManager.get(s, com.akf.sparearth.world.ResourceDimension.OVERWORLD).level();
 				check(level.getBlockState(state.returnPortal).is(Blocks.NETHER_PORTAL), "return portal should exist");
 				// T29：現世がスーパーフラットでも、資源ワールドは標準の地形（地表が y=-60 より高い）
 				check(state.spawnPos.getY() > -50, "resource world should not be superflat: " + state.spawnPos);
@@ -58,7 +58,7 @@ public class EnterLeaveGameTest implements FabricClientGameTest {
 			server.runCommand("akspareearth name 鉱山 その1");
 			server.runOnServer(s -> {
 				check("鉱山 その1".equals(state(s).customName), "customName should be set: " + state(s).customName);
-				String name = ResourceWorldManager.get(s).displayName().getString();
+				String name = ResourceWorldManager.get(s, com.akf.sparearth.world.ResourceDimension.OVERWORLD).displayName().getString();
 				check("鉱山 その1".equals(name), "displayName should be the custom name: " + name);
 			});
 

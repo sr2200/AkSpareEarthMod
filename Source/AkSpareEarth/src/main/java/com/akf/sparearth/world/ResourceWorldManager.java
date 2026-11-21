@@ -1,10 +1,10 @@
 package com.akf.sparearth.world;
 
 import com.akf.sparearth.AKSpareEarth;
-import com.akf.sparearth.ModConstants;
 import com.akf.sparearth.compat.JourneyMapCompat;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.config.DeletionTiming;
+import com.akf.sparearth.config.DimensionSettings;
 import com.akf.sparearth.config.SpareEarthConfig;
 import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.data.WorldStatus;
@@ -19,24 +19,34 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
+import org.jspecify.annotations.Nullable;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * 資源ワールドのライフサイクル（基本設計 5章、詳細設計 8章）。サーバーごとに 1 つ。
+ * 資源ワールド・資源ネザーのライフサイクル（基本設計 5章、詳細設計 8章）。
+ * サーバーごとに、次元の種類（ResourceDimension）ごとに 1 つずつ作る。世代・シード値・削除はそれぞれ別に管理する。
  * サーバースレッドからだけ使う。
  */
 public final class ResourceWorldManager {
-	private static ResourceWorldManager instance;
+	private static final Map<ResourceDimension, ResourceWorldManager> INSTANCES = new EnumMap<>(ResourceDimension.class);
+	private static MinecraftServer currentServer;
+	/** levels マップを変える処理の待ち行列。次元に関係なく 1 つ（詳細設計 4.6）。 */
+	private static LevelTaskQueue sharedQueue = new LevelTaskQueue();
 
 	private final MinecraftServer server;
+	private final ResourceDimension dimension;
 	private final ResourceWorldState state;
 	private final WorldFactory factory = new VanillaWorldFactory();
-	private final LevelTaskQueue queue = new LevelTaskQueue();
 	private final EntryService entryService;
 	private final StayTimer stayTimer;
 	private final DeletionScheduler scheduler;
@@ -45,9 +55,10 @@ public final class ResourceWorldManager {
 	private CompletableFuture<ServerLevel> creating;
 	private int tickCounter;
 
-	private ResourceWorldManager(MinecraftServer server) {
+	private ResourceWorldManager(MinecraftServer server, ResourceDimension dimension) {
 		this.server = server;
-		this.state = ResourceWorldState.get(server);
+		this.dimension = dimension;
+		this.state = ResourceWorldState.get(server, dimension);
 		this.entryService = new EntryService(this);
 		this.stayTimer = new StayTimer(this);
 		this.scheduler = new DeletionScheduler(this);
@@ -55,25 +66,61 @@ public final class ResourceWorldManager {
 
 	// ---- インスタンスの管理 ----
 
-	/** SERVER_STARTED から呼ぶ。 */
+	/** SERVER_STARTED から呼ぶ。次元ごとに作り、前回の状態を復元する。 */
 	public static void start(MinecraftServer server) {
 		PlayerGuard.reset();
-		instance = new ResourceWorldManager(server);
-		instance.restore();
+		INSTANCES.clear();
+		currentServer = server;
+		sharedQueue = new LevelTaskQueue();
+		for (ResourceDimension d : ResourceDimension.values()) {
+			INSTANCES.put(d, new ResourceWorldManager(server, d));
+		}
+		for (ResourceWorldManager m : INSTANCES.values()) {
+			m.restore();
+		}
 	}
 
-	/** 今のサーバーのもの。サーバーが動いていなければ null。 */
-	public static ResourceWorldManager get() {
-		return instance;
+	/** 今のサーバーの、その次元のもの。サーバーが動いていなければ null。 */
+	public static @Nullable ResourceWorldManager get(ResourceDimension dimension) {
+		return currentServer != null ? INSTANCES.get(dimension) : null;
 	}
 
-	public static ResourceWorldManager get(MinecraftServer server) {
-		ResourceWorldManager m = instance;
-		return m != null && m.server == server ? m : null;
+	public static @Nullable ResourceWorldManager get(MinecraftServer server, ResourceDimension dimension) {
+		return currentServer == server ? INSTANCES.get(dimension) : null;
+	}
+
+	/** その次元（資源ワールド・資源ネザー）のもの。本 Mod の次元でなければ null。 */
+	public static @Nullable ResourceWorldManager of(@Nullable Level level) {
+		ResourceDimension d = ResourceDimension.of(level);
+		if (d == null || !(level instanceof ServerLevel serverLevel)) {
+			return null;
+		}
+		return get(serverLevel.getServer(), d);
+	}
+
+	/** 今のサーバーのもの全部。サーバーが動いていなければ空。 */
+	public static Collection<ResourceWorldManager> all(MinecraftServer server) {
+		return currentServer == server ? List.copyOf(INSTANCES.values()) : List.of();
+	}
+
+	/** tickServer の先頭から呼ぶ（MinecraftServerTickMixin）。 */
+	public static void runQueue(MinecraftServer server) {
+		if (currentServer == server) {
+			sharedQueue.run();
+		}
 	}
 
 	public MinecraftServer server() {
 		return server;
+	}
+
+	public ResourceDimension dimension() {
+		return dimension;
+	}
+
+	/** この次元の設定（資源ネザーなら nether で始まる項目）。 */
+	public DimensionSettings settings() {
+		return ConfigManager.get().settings(dimension);
 	}
 
 	public ResourceWorldState state() {
@@ -81,7 +128,7 @@ public final class ResourceWorldManager {
 	}
 
 	public LevelTaskQueue queue() {
-		return queue;
+		return sharedQueue;
 	}
 
 	public EntryService entryService() {
@@ -105,6 +152,11 @@ public final class ResourceWorldManager {
 		return state.status;
 	}
 
+	/** 設定で使えるようになっているか（資源ネザーは netherEnabled）。 */
+	public boolean enabled() {
+		return settings().enabled();
+	}
+
 	/** 入場を受け付ける状態か（稼働中、または未生成）。 */
 	public boolean acceptsEntry() {
 		return state.status == WorldStatus.ACTIVE || state.status == WorldStatus.NONE;
@@ -114,26 +166,29 @@ public final class ResourceWorldManager {
 
 	private void restore() {
 		SpareEarthConfig config = ConfigManager.get();
+		DimensionSettings settings = config.settings(dimension);
 		long now = System.currentTimeMillis();
 		WorldStatus saved = state.status;
 
 		if (saved == WorldStatus.ACTIVE || saved == WorldStatus.PENDING_DELETE) {
-			state.deleteAt = scheduler.computeDeleteAt(state.createdAt, config);
+			state.deleteAt = scheduler.computeDeleteAt(state.createdAt, settings);
 			boolean expired = (state.deleteAt > 0 && now >= state.deleteAt)
-					|| config.deletionTiming == DeletionTiming.ON_SERVER_STOP;  // 停止時に削除できなかった（クラッシュ）
+					|| settings.deletionTiming() == DeletionTiming.ON_SERVER_STOP  // 停止時に削除できなかった（クラッシュ）
+					|| !settings.enabled();                                         // 設定で使えなくなった
 			if (expired) {
-				AKSpareEarth.LOGGER.info("Resource world generation {} has expired. Deleting.", state.generation);
+				AKSpareEarth.LOGGER.info("{} generation {} has expired. Deleting.", dimension.key().identifier(), state.generation);
 				beginFolderDeletion();
 				return;
 			}
 			state.status = WorldStatus.ACTIVE;  // PENDING_DELETE は予告を最初からやり直す
 			state.setDirty();
 			try {
-				level = factory.create(server, ModConstants.RESOURCE_LEVEL, state.seed, false);
+				level = factory.create(server, dimension, state.seed, false);
 				scheduler.onRestored();
-				AKSpareEarth.LOGGER.info("Reopened resource world generation {} (seed={})", state.generation, state.seed);
+				AKSpareEarth.LOGGER.info("Reopened {} generation {} (seed={})", dimension.key().identifier(),
+						state.generation, state.seed);
 			} catch (Exception e) {
-				AKSpareEarth.LOGGER.error("Failed to reopen the resource world. Deleting it.", e);
+				AKSpareEarth.LOGGER.error("Failed to reopen {}. Deleting it.", dimension.key().identifier(), e);
 				level = null;
 				beginFolderDeletion();
 			}
@@ -141,9 +196,9 @@ public final class ResourceWorldManager {
 		}
 
 		// NONE / DELETING：フォルダが残っていれば削除する
-		if (saved == WorldStatus.DELETING || java.nio.file.Files.exists(directory())) {
+		if (saved == WorldStatus.DELETING || Files.exists(directory())) {
 			beginFolderDeletion();
-		} else if (config.regenerateImmediately) {
+		} else if (settings.enabled() && settings.regenerateImmediately()) {
 			ensureCreated();
 		}
 	}
@@ -151,7 +206,7 @@ public final class ResourceWorldManager {
 	// ---- 生成（詳細設計 8.2） ----
 
 	/**
-	 * 資源ワールドが無ければ作る。levels マップを変えるので、LevelTaskQueue を通して次の END_SERVER_TICK で作る。
+	 * 資源ワールドが無ければ作る。levels マップを変えるので、LevelTaskQueue を通して次の tick の先頭で作る。
 	 * 同じ tick に何回呼んでも 1 回だけ作る。
 	 */
 	public CompletableFuture<ServerLevel> ensureCreated() {
@@ -162,15 +217,18 @@ public final class ResourceWorldManager {
 			return creating;
 		}
 		if (state.status != WorldStatus.NONE) {
-			return CompletableFuture.failedFuture(new IllegalStateException("Resource world is " + state.status));
+			return CompletableFuture.failedFuture(new IllegalStateException(dimension + " is " + state.status));
+		}
+		if (!enabled()) {
+			return CompletableFuture.failedFuture(new IllegalStateException(dimension + " is disabled"));
 		}
 		CompletableFuture<ServerLevel> future = new CompletableFuture<>();
 		creating = future;
-		queue.submit(() -> {
+		sharedQueue.submit(() -> {
 			try {
 				future.complete(createNow());
 			} catch (Exception e) {
-				AKSpareEarth.LOGGER.error("Failed to create the resource world", e);
+				AKSpareEarth.LOGGER.error("Failed to create {}", dimension.key().identifier(), e);
 				future.completeExceptionally(e);
 			} finally {
 				creating = null;
@@ -181,7 +239,7 @@ public final class ResourceWorldManager {
 
 	private ServerLevel createNow() {
 		if (state.status != WorldStatus.NONE) {
-			throw new IllegalStateException("Resource world is " + state.status);
+			throw new IllegalStateException(dimension + " is " + state.status);
 		}
 		SpareEarthConfig config = ConfigManager.get();
 		long seed = state.nextSeed != null ? state.nextSeed : SeedGenerator.next(state.seed);
@@ -189,7 +247,7 @@ public final class ResourceWorldManager {
 		state.generation++;
 		state.seed = seed;
 		state.createdAt = System.currentTimeMillis();
-		state.deleteAt = scheduler.computeDeleteAt(state.createdAt, config);
+		state.deleteAt = scheduler.computeDeleteAt(state.createdAt, config.settings(dimension));
 		state.spawnPos = null;
 		state.returnPortal = null;
 		state.customName = null;
@@ -197,7 +255,7 @@ public final class ResourceWorldManager {
 		state.setDirty();
 
 		try {
-			level = factory.create(server, ModConstants.RESOURCE_LEVEL, seed, true);
+			level = factory.create(server, dimension, seed, true);
 		} catch (RuntimeException e) {
 			state.status = WorldStatus.NONE;
 			state.setDirty();
@@ -205,10 +263,10 @@ public final class ResourceWorldManager {
 		}
 		scheduler.onCreated();
 
-		AKSpareEarth.LOGGER.info("Resource world generation {} created (seed={})", state.generation, seed);
+		AKSpareEarth.LOGGER.info("{} generation {} created (seed={})", dimension.key().identifier(), state.generation, seed);
 		broadcast(config.announceSeed
-				? Messages.createdWithSeed(seed)
-				: Messages.created());
+				? Messages.createdWithSeed(displayName(), seed)
+				: Messages.created(displayName()));
 		return level;
 	}
 
@@ -226,7 +284,7 @@ public final class ResourceWorldManager {
 		if (level == null) {
 			// 作成待ち。作り終わってから削除する
 			if (creating != null) {
-				creating.thenRun(() -> queue.submit(this::startDeletion));
+				creating.thenRun(() -> sharedQueue.submit(this::startDeletion));
 				return true;
 			}
 			beginFolderDeletion();
@@ -242,7 +300,7 @@ public final class ResourceWorldManager {
 			entryService.leave(player, LeaveReason.WORLD_RESET);
 		}
 
-		queue.submit(() -> {
+		sharedQueue.submit(() -> {
 			// 帰還させたあとに入ってきた人（/tp など）がいれば、もう一度戻す
 			for (ServerPlayer player : new ArrayList<>(target.players())) {
 				entryService.leave(player, LeaveReason.WORLD_RESET);
@@ -250,8 +308,8 @@ public final class ResourceWorldManager {
 			try {
 				factory.unload(server, target);
 			} catch (IllegalStateException e) {
-				AKSpareEarth.LOGGER.error("Failed to unload the resource world. Retrying next tick.", e);
-				queue.submit(() -> retryUnload(target));
+				AKSpareEarth.LOGGER.error("Failed to unload {}. Retrying next tick.", dimension.key().identifier(), e);
+				sharedQueue.submit(() -> retryUnload(target));
 				return;
 			}
 			level = null;
@@ -262,13 +320,14 @@ public final class ResourceWorldManager {
 
 	private void retryUnload(ServerLevel target) {
 		for (ServerPlayer player : new ArrayList<>(target.players())) {
-			// 死亡画面のままの人などを、むりやり現世へ出す
+			// 死亡画面のままの人などを、むりやり外へ出す
 			com.akf.sparearth.player.ForcedRespawn.respawn(player);
 		}
 		try {
 			factory.unload(server, target);
 		} catch (IllegalStateException e) {
-			AKSpareEarth.LOGGER.error("Failed to unload the resource world again. It will be deleted on the next start.", e);
+			AKSpareEarth.LOGGER.error("Failed to unload {} again. It will be deleted on the next start.",
+					dimension.key().identifier(), e);
 			return;
 		}
 		level = null;
@@ -280,12 +339,13 @@ public final class ResourceWorldManager {
 		long generation = state.generation;
 		state.status = WorldStatus.DELETING;
 		state.saveNow(server);
-		DirectoryCleaner.deleteAsync(worldRoot(), directory()).whenComplete((ok, err) -> queue.submit(() -> {
-			if (instance != this) {
+		DirectoryCleaner.deleteAsync(worldRoot(), directory()).whenComplete((ok, err) -> sharedQueue.submit(() -> {
+			if (INSTANCES.get(dimension) != this) {
 				return;  // サーバーが止まった
 			}
 			if (err != null || !Boolean.TRUE.equals(ok)) {
-				AKSpareEarth.LOGGER.error("Failed to delete the resource world folder. It will be deleted on the next start.", err);
+				AKSpareEarth.LOGGER.error("Failed to delete the {} folder. It will be deleted on the next start.",
+						dimension.key().identifier(), err);
 				return;  // DELETING のまま。次の起動時に削除する
 			}
 			finishDeletion(generation);
@@ -302,7 +362,8 @@ public final class ResourceWorldManager {
 		if (generation > 0) {
 			broadcast(Messages.deleted(deletedName));
 		}
-		if (ConfigManager.get().regenerateImmediately) {
+		DimensionSettings settings = settings();
+		if (settings.enabled() && settings.regenerateImmediately()) {
 			ensureCreated();
 		}
 	}
@@ -313,7 +374,7 @@ public final class ResourceWorldManager {
 			return false;
 		}
 		state.status = WorldStatus.ACTIVE;
-		state.deleteAt = scheduler.nextDeleteAtAfterCancel(System.currentTimeMillis(), ConfigManager.get());
+		state.deleteAt = scheduler.nextDeleteAtAfterCancel(System.currentTimeMillis(), settings());
 		state.setDirty();
 		scheduler.onCancelled();
 		return true;
@@ -321,11 +382,18 @@ public final class ResourceWorldManager {
 
 	// ---- tick・停止 ----
 
+	/** END_SERVER_TICK から呼ぶ（全部の次元）。 */
+	public static void tickAll(MinecraftServer server) {
+		for (ResourceWorldManager m : all(server)) {
+			m.tick();
+		}
+	}
+
 	/**
-	 * END_SERVER_TICK から呼ぶ。削除の判定と滞在時間の判定を 1 秒に 1 回行う。
+	 * 削除の判定と滞在時間の判定を 1 秒に 1 回行う。
 	 * LevelTaskQueue は MinecraftServerTickMixin が tickServer の先頭で実行する（一時停止中も動かすため）。
 	 */
-	public void tick() {
+	private void tick() {
 		if (++tickCounter >= 20) {
 			tickCounter = 0;
 			scheduler.tickSecond();
@@ -333,15 +401,35 @@ public final class ResourceWorldManager {
 		}
 	}
 
+	/** SERVER_STOPPING（全部の次元）。 */
+	public static void stoppingAll(MinecraftServer server) {
+		for (ResourceWorldManager m : all(server)) {
+			m.onServerStopping();
+		}
+		sharedQueue.clear();
+	}
+
+	/** SERVER_STOPPED（全部の次元）。 */
+	public static void stoppedAll(MinecraftServer server) {
+		for (ResourceWorldManager m : all(server)) {
+			m.onServerStopped();
+		}
+		if (currentServer == server) {
+			INSTANCES.clear();
+			currentServer = null;
+		}
+		PlayerGuard.reset();
+	}
+
 	/** SERVER_STOPPING：中にいる人を帰還させ、削除モードなら DELETING にする（詳細設計 8.4）。 */
-	public void onServerStopping() {
+	private void onServerStopping() {
 		stayTimer.clearAll();
 		if (level != null) {
 			for (ServerPlayer player : new ArrayList<>(level.players())) {
 				entryService.leave(player, LeaveReason.SERVER_STOP);
 			}
 		}
-		DeletionTiming timing = ConfigManager.get().deletionTiming;
+		DeletionTiming timing = settings().deletionTiming();
 		boolean deleteOnStop = timing == DeletionTiming.ON_SERVER_STOP || timing == DeletionTiming.ON_EMPTY;
 		if (deleteOnStop && (state.status == WorldStatus.ACTIVE || state.status == WorldStatus.PENDING_DELETE)) {
 			state.status = WorldStatus.DELETING;
@@ -350,47 +438,67 @@ public final class ResourceWorldManager {
 				ResourceLevelExtension.of(level).akse$setDiscarding(true);
 			}
 		}
-		queue.clear();
 	}
 
 	/** SERVER_STOPPED：DELETING ならフォルダを同期で削除する。 */
-	public void onServerStopped() {
+	private void onServerStopped() {
 		if (state.status == WorldStatus.DELETING) {
 			if (DirectoryCleaner.deleteNow(worldRoot(), directory())) {
 				// 保存データはもう閉じているので書き込めない。次の起動時に DELETING → フォルダ無し → NONE になる
-				AKSpareEarth.LOGGER.info("Deleted resource world generation {} on server stop", state.generation);
+				AKSpareEarth.LOGGER.info("Deleted {} generation {} on server stop", dimension.key().identifier(),
+						state.generation);
 			}
 		}
-		instance = null;
-		PlayerGuard.reset();
 	}
 
-	/** 設定を読み直したあとに呼ぶ（詳細設計 11.3）。 */
-	public void onConfigReloaded(SpareEarthConfig old) {
-		SpareEarthConfig config = ConfigManager.get();
-		if (state.status == WorldStatus.ACTIVE || state.status == WorldStatus.PENDING_DELETE) {
-			state.deleteAt = scheduler.computeDeleteAt(state.createdAt, config);
-			state.setDirty();
-			scheduler.onConfigReloaded();
+	/** 設定を読み直したあとに呼ぶ（全部の次元。詳細設計 11.3）。 */
+	public static void configReloadedAll(MinecraftServer server, SpareEarthConfig old) {
+		for (ResourceWorldManager m : all(server)) {
+			m.onConfigReloaded(old);
 		}
-		stayTimer.onConfigReload(old.stayLimitMinutes);
-		if (config.disableJourneyMap && !old.disableJourneyMap) {
+		if (ConfigManager.get().disableJourneyMap && !old.disableJourneyMap) {
 			JourneyMapCompat.requestApply();
 		}
+	}
+
+	private void onConfigReloaded(SpareEarthConfig old) {
+		DimensionSettings settings = settings();
+		DimensionSettings before = old.settings(dimension);
+		if (!settings.enabled()) {
+			// 使えなくした：今の世代を削除する（中にいる人は帰還ポイントへ）
+			if (before.enabled() && startDeletion()) {
+				AKSpareEarth.LOGGER.info("{} was disabled. Deleting the current generation.", dimension.key().identifier());
+			}
+			stayTimer.clearAll();
+			return;
+		}
+		if (state.status == WorldStatus.ACTIVE || state.status == WorldStatus.PENDING_DELETE) {
+			state.deleteAt = scheduler.computeDeleteAt(state.createdAt, settings);
+			state.setDirty();
+			scheduler.onConfigReloaded();
+		} else if (state.status == WorldStatus.NONE && !before.enabled() && settings.regenerateImmediately()) {
+			ensureCreated();  // 使えるようにした
+		}
+		stayTimer.onConfigReload(before.stayLimitMinutes());
 	}
 
 	// ---- 名前 ----
 
 	/**
-	 * 資源ワールドの名前（メッセージに出すもの）。/akspareearth name の名前があればそれ、無ければ設定の worldName。
-	 * 未生成（NONE）なら名前の付いた世代が無いので「資源ワールド」。
+	 * 資源ワールドの名前（メッセージに出すもの）。/akspareearth name の名前があればそれ、無ければ設定の worldName
+	 * （資源ネザーは netherWorldName）。未生成（NONE）なら名前の付いた世代が無いので「資源ワールド」「資源ネザー」。
 	 */
 	public Component displayName() {
 		if (state.status == WorldStatus.NONE || state.generation <= 0) {
-			return Messages.genericWorldName();
+			return genericName();
 		}
-		String name = state.customName != null ? state.customName : ConfigManager.get().formatWorldName(state.generation);
+		String name = state.customName != null ? state.customName : settings().formatWorldName(state.generation);
 		return Component.literal(name);
+	}
+
+	/** 世代に関係ない呼び名（「資源ワールド」「資源ネザー」）。 */
+	public Component genericName() {
+		return Messages.genericWorldName(dimension);
 	}
 
 	/** 今の世代の名前を付ける。null なら設定の worldName に戻す。名前を付けられる世代が無ければ false。 */
@@ -406,7 +514,7 @@ public final class ResourceWorldManager {
 	// ---- 補助 ----
 
 	public Path directory() {
-		return factory.directoryOf(server, ModConstants.RESOURCE_LEVEL);
+		return factory.directoryOf(server, dimension.key());
 	}
 
 	private Path worldRoot() {

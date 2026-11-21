@@ -1,6 +1,7 @@
 package com.akf.sparearth.command;
 
 import com.akf.sparearth.config.ConfigManager;
+import com.akf.sparearth.config.DimensionSettings;
 import com.akf.sparearth.config.SpareEarthConfig;
 import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.data.WorldStatus;
@@ -9,10 +10,12 @@ import com.akf.sparearth.player.EntrySource;
 import com.akf.sparearth.player.LeaveReason;
 import com.akf.sparearth.player.StayTimer;
 import com.akf.sparearth.text.Messages;
+import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.world.ResourceWorldManager;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -24,9 +27,13 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-/** /akspareearth コマンド（基本設計 10章）。本 Mod のコマンドは ak で始め、別名は付けない。 */
+/**
+ * /akspareearth コマンド（基本設計 10章）。本 Mod のコマンドは ak で始め、別名は付けない。
+ * 資源ネザーを対象にするときは、サブコマンドのあとに nether を付ける（enter nether・reset nether など）。
+ */
 public final class SpareEarthCommand {
 	public static final String ROOT = "akspareearth";
+	private static final String NETHER = ResourceDimension.NETHER.commandName();
 	private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
 	private SpareEarthCommand() {
@@ -36,35 +43,59 @@ public final class SpareEarthCommand {
 		dispatcher.register(Commands.literal(ROOT)
 				.then(Commands.literal("enter")
 						.requires(s -> SpareEarthPermissions.canEnter(s, ConfigManager.get().enterPermissionLevel))
-						.executes(SpareEarthCommand::enter))
+						.executes(ctx -> enter(ctx, ResourceDimension.OVERWORLD))
+						.then(Commands.literal(NETHER)
+								.executes(ctx -> enter(ctx, ResourceDimension.NETHER))))
 				.then(Commands.literal("leave")
 						.executes(SpareEarthCommand::leave))
 				.then(Commands.literal("info")
-						.executes(SpareEarthCommand::info))
-				.then(Commands.literal("reset")
-						.requires(SpareEarthPermissions::isAdmin)
-						.executes(ctx -> reset(ctx, null))
-						.then(Commands.literal("cancel")
-								.executes(SpareEarthCommand::resetCancel))
-						.then(Commands.argument("seed", LongArgumentType.longArg())
-								.executes(ctx -> reset(ctx, LongArgumentType.getLong(ctx, "seed")))))
-				.then(Commands.literal("name")
-						.requires(SpareEarthPermissions::isAdmin)
-						.executes(ctx -> rename(ctx, null))
-						.then(Commands.argument("name", StringArgumentType.greedyString())
-								.executes(ctx -> rename(ctx, StringArgumentType.getString(ctx, "name")))))
+						.executes(ctx -> info(ctx, null))
+						.then(Commands.literal(NETHER)
+								.executes(ctx -> info(ctx, ResourceDimension.NETHER))))
+				.then(withNether(Commands.literal("reset").requires(SpareEarthPermissions::isAdmin),
+						SpareEarthCommand::resetNode))
+				.then(withNether(Commands.literal("name").requires(SpareEarthPermissions::isAdmin),
+						SpareEarthCommand::nameNode))
 				.then(Commands.literal("reload")
 						.requires(SpareEarthPermissions::isAdmin)
 						.executes(SpareEarthCommand::reload)));
 	}
 
-	private static ResourceWorldManager manager(CommandSourceStack source) {
-		return ResourceWorldManager.get(source.getServer());
+	private interface NodeBuilder {
+		void build(LiteralArgumentBuilder<CommandSourceStack> node, ResourceDimension dimension);
 	}
 
-	private static int enter(CommandContext<CommandSourceStack> ctx) {
+	/** 同じ形の引数を、資源ワールド用（そのまま）と資源ネザー用（nether のあと）に付ける。 */
+	private static LiteralArgumentBuilder<CommandSourceStack> withNether(LiteralArgumentBuilder<CommandSourceStack> node,
+																		 NodeBuilder builder) {
+		builder.build(node, ResourceDimension.OVERWORLD);
+		LiteralArgumentBuilder<CommandSourceStack> nether = Commands.literal(NETHER);
+		builder.build(nether, ResourceDimension.NETHER);
+		// nether は引数（シード値・名前）より先に調べられる（Brigadier は一致する固定の言葉を優先する）
+		return node.then(nether);
+	}
+
+	private static void resetNode(LiteralArgumentBuilder<CommandSourceStack> node, ResourceDimension d) {
+		node.executes(ctx -> reset(ctx, d, null))
+				.then(Commands.literal("cancel")
+						.executes(ctx -> resetCancel(ctx, d)))
+				.then(Commands.argument("seed", LongArgumentType.longArg())
+						.executes(ctx -> reset(ctx, d, LongArgumentType.getLong(ctx, "seed"))));
+	}
+
+	private static void nameNode(LiteralArgumentBuilder<CommandSourceStack> node, ResourceDimension d) {
+		node.executes(ctx -> rename(ctx, d, null))
+				.then(Commands.argument("name", StringArgumentType.greedyString())
+						.executes(ctx -> rename(ctx, d, StringArgumentType.getString(ctx, "name"))));
+	}
+
+	private static ResourceWorldManager manager(CommandSourceStack source, ResourceDimension dimension) {
+		return ResourceWorldManager.get(source.getServer(), dimension);
+	}
+
+	private static int enter(CommandContext<CommandSourceStack> ctx, ResourceDimension dimension) {
 		ServerPlayer player = ctx.getSource().getPlayer();
-		ResourceWorldManager manager = manager(ctx.getSource());
+		ResourceWorldManager manager = manager(ctx.getSource(), dimension);
 		if (player == null || manager == null) {
 			ctx.getSource().sendFailure(Messages.playerOnly());
 			return 0;
@@ -72,37 +103,51 @@ public final class SpareEarthCommand {
 		return manager.entryService().enter(player, EntrySource.COMMAND) == EntryResult.OK ? 1 : 0;
 	}
 
+	/** いる次元（資源ワールド・資源ネザー）から戻る。 */
 	private static int leave(CommandContext<CommandSourceStack> ctx) {
 		ServerPlayer player = ctx.getSource().getPlayer();
-		ResourceWorldManager manager = manager(ctx.getSource());
-		if (player == null || manager == null) {
+		if (player == null) {
 			ctx.getSource().sendFailure(Messages.playerOnly());
 			return 0;
 		}
-		if (!manager.entryService().leave(player, LeaveReason.COMMAND)) {
-			ctx.getSource().sendFailure(Messages.notInside());
+		ResourceWorldManager manager = ResourceWorldManager.of(player.level());
+		if (manager == null || !manager.entryService().leave(player, LeaveReason.COMMAND)) {
+			ctx.getSource().sendFailure(Messages.notInside(Messages.genericWorldName(ResourceDimension.OVERWORLD)));
 			return 0;
 		}
 		return 1;
 	}
 
-	private static int info(CommandContext<CommandSourceStack> ctx) {
+	/**
+	 * @param requested 指定された次元。null なら、資源ネザーの中で実行したときは資源ネザー、それ以外は資源ワールド
+	 */
+	private static int info(CommandContext<CommandSourceStack> ctx, ResourceDimension requested) {
 		CommandSourceStack source = ctx.getSource();
-		ResourceWorldManager manager = manager(source);
+		ServerPlayer player = source.getPlayer();
+		ResourceDimension dimension = requested;
+		if (dimension == null) {
+			ResourceDimension inside = player != null ? ResourceDimension.of(player.level()) : null;
+			dimension = inside != null ? inside : ResourceDimension.OVERWORLD;
+		}
+		ResourceWorldManager manager = manager(source, dimension);
 		if (manager == null) {
 			return 0;
 		}
 		ResourceWorldState state = manager.state();
-		SpareEarthConfig config = ConfigManager.get();
+		DimensionSettings settings = manager.settings();
 
-		source.sendSuccess(Messages::infoHeader, false);
+		Component name = manager.displayName();
+		source.sendSuccess(() -> Messages.infoHeader(name), false);
+		if (!settings.enabled()) {
+			source.sendSuccess(() -> Messages.disabled(manager.genericName()), false);
+		}
 		if (state.status == WorldStatus.NONE) {
 			source.sendSuccess(() -> Messages.infoNone(state.generation), false);
 		} else {
 			Component status = Messages.infoStatus(state.status.getSerializedName());
 			source.sendSuccess(() -> Messages.infoGeneration(state.generation, status), false);
 			source.sendSuccess(() -> Messages.infoCreatedAt(formatTime(state.createdAt)), false);
-			source.sendSuccess(() -> Messages.infoNextDelete(nextDeletion(state, config)), false);
+			source.sendSuccess(() -> Messages.infoNextDelete(nextDeletion(state, settings)), false);
 			ServerLevel level = manager.level();
 			int count = level != null ? level.players().size() : 0;
 			source.sendSuccess(() -> Messages.infoPlayers(count), false);
@@ -111,9 +156,8 @@ public final class SpareEarthCommand {
 			}
 		}
 
-		ServerPlayer player = source.getPlayer();
 		if (player != null && manager.level() != null && player.level() == manager.level()) {
-			if (config.stayLimitMinutes <= 0 || StayTimer.isExempt(player)) {
+			if (settings.stayLimitMinutes() <= 0 || StayTimer.isExempt(player)) {
 				source.sendSuccess(Messages::infoStayUnlimited, false);
 			} else {
 				long remaining = manager.stayTimer().remainingMs(player);
@@ -126,9 +170,9 @@ public final class SpareEarthCommand {
 		return 1;
 	}
 
-	private static Component nextDeletion(ResourceWorldState state, SpareEarthConfig config) {
-		return switch (config.deletionTiming) {
-			case ON_EMPTY -> Messages.infoWhenEmpty(config.emptyGraceSeconds);
+	private static Component nextDeletion(ResourceWorldState state, DimensionSettings settings) {
+		return switch (settings.deletionTiming()) {
+			case ON_EMPTY -> Messages.infoWhenEmpty(settings.emptyGraceSeconds());
 			case ON_SERVER_STOP -> Messages.infoWhenStop();
 			case MANUAL -> Messages.infoManual();
 			case INTERVAL, DAILY -> Component.literal(formatTime(state.deleteAt));
@@ -143,9 +187,9 @@ public final class SpareEarthCommand {
 	}
 
 	/** 状態ごとの reset の動き（基本設計 10章）。 */
-	private static int reset(CommandContext<CommandSourceStack> ctx, Long seed) {
+	private static int reset(CommandContext<CommandSourceStack> ctx, ResourceDimension dimension, Long seed) {
 		CommandSourceStack source = ctx.getSource();
-		ResourceWorldManager manager = manager(source);
+		ResourceWorldManager manager = manager(source, dimension);
 		if (manager == null) {
 			return 0;
 		}
@@ -157,25 +201,27 @@ public final class SpareEarthCommand {
 		switch (state.status) {
 			case NONE -> {
 				if (seed == null) {
-					source.sendFailure(Messages.resetNoWorld());
+					source.sendFailure(Messages.resetNoWorld(manager.genericName()));
 					return 0;
 				}
 				source.sendSuccess(() -> Messages.nextSeedSet(seed), true);
-				if (ConfigManager.get().regenerateImmediately) {
+				DimensionSettings settings = manager.settings();
+				if (settings.enabled() && settings.regenerateImmediately()) {
 					manager.ensureCreated();
 				}
 				return 1;
 			}
 			case DELETING -> {
 				if (seed == null) {
-					source.sendFailure(Messages.resetDeleting());
+					source.sendFailure(Messages.resetDeleting(manager.displayName()));
 					return 0;
 				}
 				source.sendSuccess(() -> Messages.nextSeedSet(seed), true);
 				return 1;
 			}
 			default -> {
-				source.sendSuccess(Messages::resetStarted, true);
+				Component name = manager.displayName();
+				source.sendSuccess(() -> Messages.resetStarted(name), true);
 				if (seed != null) {
 					source.sendSuccess(() -> Messages.nextSeedSet(seed), true);
 				}
@@ -185,20 +231,20 @@ public final class SpareEarthCommand {
 		}
 	}
 
-	private static int resetCancel(CommandContext<CommandSourceStack> ctx) {
-		ResourceWorldManager manager = manager(ctx.getSource());
+	private static int resetCancel(CommandContext<CommandSourceStack> ctx, ResourceDimension dimension) {
+		ResourceWorldManager manager = manager(ctx.getSource(), dimension);
 		if (manager == null || !manager.cancelPendingDeletion()) {
 			ctx.getSource().sendFailure(Messages.resetCancelNothing());
 			return 0;
 		}
-		manager.broadcast(Messages.resetCancelled());
+		manager.broadcast(Messages.resetCancelled(manager.displayName()));
 		return 1;
 	}
 
-	/** 今の世代に名前を付ける。name が null なら設定の worldName に戻す（基本設計 10章）。 */
-	private static int rename(CommandContext<CommandSourceStack> ctx, String name) {
+	/** 今の世代に名前を付ける。name が null なら設定の書式（worldName・netherWorldName）に戻す（基本設計 10章）。 */
+	private static int rename(CommandContext<CommandSourceStack> ctx, ResourceDimension dimension, String name) {
 		CommandSourceStack source = ctx.getSource();
-		ResourceWorldManager manager = manager(source);
+		ResourceWorldManager manager = manager(source, dimension);
 		if (manager == null) {
 			return 0;
 		}
@@ -207,14 +253,17 @@ public final class SpareEarthCommand {
 			return 0;
 		}
 		if (!manager.rename(name)) {
-			source.sendFailure(manager.status() == WorldStatus.DELETING ? Messages.resetDeleting() : Messages.resetNoWorld());
+			source.sendFailure(manager.status() == WorldStatus.DELETING
+					? Messages.resetDeleting(manager.displayName())
+					: Messages.resetNoWorld(manager.genericName()));
 			return 0;
 		}
 		if (name != null) {
 			String trimmed = name.trim();
 			source.sendSuccess(() -> Messages.renamed(trimmed), true);
 		} else {
-			source.sendSuccess(Messages::renameCleared, true);
+			Component current = manager.displayName();
+			source.sendSuccess(() -> Messages.renameCleared(current), true);
 		}
 		return 1;
 	}
@@ -222,10 +271,7 @@ public final class SpareEarthCommand {
 	private static int reload(CommandContext<CommandSourceStack> ctx) {
 		SpareEarthConfig old = ConfigManager.get().copy();
 		boolean ok = ConfigManager.load();
-		ResourceWorldManager manager = manager(ctx.getSource());
-		if (manager != null) {
-			manager.onConfigReloaded(old);
-		}
+		ResourceWorldManager.configReloadedAll(ctx.getSource().getServer(), old);
 		if (ok) {
 			ctx.getSource().sendSuccess(Messages::reloaded, true);
 			return 1;

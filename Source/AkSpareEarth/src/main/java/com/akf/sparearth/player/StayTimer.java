@@ -1,6 +1,5 @@
 package com.akf.sparearth.player;
 
-import com.akf.sparearth.ModConstants;
 import com.akf.sparearth.command.SpareEarthPermissions;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.text.Messages;
@@ -48,8 +47,12 @@ public final class StayTimer {
 		this.manager = manager;
 	}
 
-	private static long limitMs() {
-		return ConfigManager.get().stayLimitMinutes * 60_000L;
+	private int limitMinutes() {
+		return manager.settings().stayLimitMinutes();
+	}
+
+	private long limitMs() {
+		return limitMinutes() * 60_000L;
 	}
 
 	// ---- 数え始め・数え終わり ----
@@ -65,14 +68,14 @@ public final class StayTimer {
 
 	public void start(ServerPlayer player) {
 		stop(player);
-		if (ConfigManager.get().stayLimitMinutes <= 0) {
+		if (limitMinutes() <= 0) {
 			return;  // 制限なし
 		}
 		if (isExempt(player)) {
 			return;  // 除外。除外でなくなったら tickSecond で数え始める
 		}
 		long now = System.currentTimeMillis();
-		ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Messages.stayBar(""),
+		ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Messages.stayBar(manager.displayName(), ""),
 				BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
 		bar.setDarkenScreen(false);
 		bar.setPlayBossMusic(false);
@@ -107,7 +110,7 @@ public final class StayTimer {
 	// ---- 1 秒ごとの判定（詳細設計 7.8.3） ----
 
 	public void tickSecond() {
-		if (ConfigManager.get().stayLimitMinutes <= 0) {
+		if (limitMinutes() <= 0) {
 			if (!stays.isEmpty()) {
 				clearAll();
 			}
@@ -130,7 +133,7 @@ public final class StayTimer {
 			Map.Entry<UUID, Stay> e = it.next();
 			Stay stay = e.getValue();
 			ServerPlayer player = manager.server().getPlayerList().getPlayer(e.getKey());
-			if (player == null || !ModConstants.isResourceLevel(player.level()) || isExempt(player)) {
+			if (player == null || !manager.dimension().key().equals(player.level().dimension()) || isExempt(player)) {
 				// 取りこぼしの片付け・除外になった人
 				stay.bar.removeAllPlayers();
 				it.remove();
@@ -154,7 +157,7 @@ public final class StayTimer {
 			}
 			if (warn > 0) {
 				stay.lastWarnedSeconds = warn;
-				player.sendSystemMessage(Messages.stayWarning(Messages.formatWarning(warn)));
+				player.sendSystemMessage(Messages.stayWarning(manager.displayName(), Messages.formatWarning(warn)));
 			}
 		}
 		// 転送すると AFTER_PLAYER_CHANGE_LEVEL で stays が変わるので、回し終わってから行う
@@ -175,9 +178,10 @@ public final class StayTimer {
 			return;  // 待っている間にリスポーンした・ログオフした
 		}
 		ServerPlayer respawned = ForcedRespawn.respawn(player);
-		int limit = ConfigManager.get().stayLimitMinutes;
-		if (ModConstants.isResourceLevel(respawned.level())) {
-			manager.entryService().leave(respawned, LeaveReason.TIME_LIMIT);
+		int limit = limitMinutes();
+		ResourceWorldManager inside = ResourceWorldManager.of(respawned.level());
+		if (inside != null) {
+			inside.entryService().leave(respawned, LeaveReason.TIME_LIMIT);
 			return;
 		}
 		respawned.sendSystemMessage(Messages.respawnedByTimeLimit(limit));
@@ -186,7 +190,7 @@ public final class StayTimer {
 	private void updateBar(Stay stay, long now) {
 		long remainingMs = Math.max(0, stay.deadline - now);
 		long total = Math.max(1, stay.deadline - stay.enteredAt);
-		stay.bar.setName(Messages.stayBar(Messages.formatDuration((remainingMs + 999) / 1000)));
+		stay.bar.setName(Messages.stayBar(manager.displayName(), Messages.formatDuration((remainingMs + 999) / 1000)));
 		stay.bar.setProgress(Math.clamp((float) remainingMs / total, 0f, 1f));
 		stay.bar.setColor(remainingMs < 60_000L ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.GREEN);
 	}
@@ -194,7 +198,7 @@ public final class StayTimer {
 	// ---- 設定を変えたとき（詳細設計 7.8.4） ----
 
 	public void onConfigReload(int oldLimitMinutes) {
-		int newLimit = ConfigManager.get().stayLimitMinutes;
+		int newLimit = limitMinutes();
 		if (newLimit <= 0) {
 			clearAll();
 			return;
@@ -217,7 +221,7 @@ public final class StayTimer {
 				deadline = now + GRACE_ON_RELOAD_MS;
 				ServerPlayer player = manager.server().getPlayerList().getPlayer(e.getKey());
 				if (player != null) {
-					player.sendSystemMessage(Messages.stayLimitChanged());
+					player.sendSystemMessage(Messages.stayLimitChanged(manager.displayName()));
 				}
 			}
 			stay.deadline = deadline;

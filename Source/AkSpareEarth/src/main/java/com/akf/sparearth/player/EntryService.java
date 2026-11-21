@@ -1,13 +1,15 @@
 package com.akf.sparearth.player;
 
 import com.akf.sparearth.AKSpareEarth;
-import com.akf.sparearth.ModConstants;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.config.SpareEarthConfig;
+import net.minecraft.network.chat.Component;
 import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.data.WorldStatus;
 import com.akf.sparearth.portal.ReturnPortal;
 import com.akf.sparearth.text.Messages;
+import com.akf.sparearth.world.NetherSpawnFinder;
+import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.world.ResourceWorldManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -27,12 +29,18 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * 入場・退出（詳細設計 6章）。コマンドとポータル（将来）の共通入口。
+ * 入場・退出（詳細設計 6章）。コマンドとポータルの共通入口。次元（資源ワールド・資源ネザー）ごとに 1 つ。
  * 権限の確認はコマンド側で行う。クールダウン・状態の確認・ワールドの生成・出現位置の決定はここで行う。
  */
 public final class EntryService {
 	/** 出現位置が見つからなかったときに足場を置く高さ（基本設計 4.1）。 */
 	private static final int FALLBACK_Y = 100;
+	/** 資源ネザーで出現位置が見つからなかったときの高さ（基本設計 4.2）。 */
+	private static final int NETHER_FALLBACK_Y = 70;
+	/** 資源ネザーで、決まった出現位置を探す半径。 */
+	private static final int NETHER_SEARCH_RADIUS = 48;
+	/** 資源ネザーで、ずらした点のまわりを探す半径。 */
+	private static final int NETHER_SPREAD_SEARCH_RADIUS = 16;
 	/** 出現位置をずらすとき、ワールドボーダーから離す距離。 */
 	private static final double SPREAD_BORDER_MARGIN = 32;
 
@@ -54,17 +62,24 @@ public final class EntryService {
 		ResourceWorldState state = manager.state();
 		SpareEarthConfig config = ConfigManager.get();
 		UUID uuid = player.getUUID();
+		Component name = manager.displayName();
 
-		if (ModConstants.isResourceLevel(player.level())) {
-			player.sendSystemMessage(Messages.alreadyInside());
+		ResourceWorldManager inside = ResourceWorldManager.of(player.level());
+		if (inside != null) {
+			// 資源ワールドから資源ネザーへ（またはその逆へ）は直接入れない。入場地点が使い捨ての次元の中になるため
+			player.sendSystemMessage(Messages.alreadyInside(inside.displayName()));
 			return EntryResult.ALREADY_INSIDE;
 		}
+		if (!manager.enabled()) {
+			player.sendSystemMessage(Messages.disabled(manager.genericName()));
+			return EntryResult.DISABLED;
+		}
 		if (pendingEntries.contains(uuid)) {
-			player.sendSystemMessage(Messages.alreadyPreparing());
+			player.sendSystemMessage(Messages.alreadyPreparing(name));
 			return EntryResult.PREPARING;
 		}
 		if (!manager.acceptsEntry()) {
-			player.sendSystemMessage(Messages.rebuilding());
+			player.sendSystemMessage(Messages.rebuilding(name));
 			return EntryResult.DELETING;
 		}
 		long now = System.currentTimeMillis();
@@ -78,7 +93,7 @@ public final class EntryService {
 		}
 
 		pendingEntries.add(uuid);
-		player.sendSystemMessage(Messages.preparing());
+		player.sendSystemMessage(Messages.preparing(name));
 
 		CompletableFuture<ServerLevel> created = manager.ensureCreated();
 		created.thenCompose(level -> {
@@ -91,7 +106,7 @@ public final class EntryService {
 				AKSpareEarth.LOGGER.error("Failed to prepare the resource world for {}", player.getName().getString(), error);
 				ServerPlayer online = manager.server().getPlayerList().getPlayer(uuid);
 				if (online != null) {
-					online.sendSystemMessage(Messages.entryFailed());
+					online.sendSystemMessage(Messages.entryFailed(manager.displayName()));
 				}
 				return;
 			}
@@ -112,7 +127,7 @@ public final class EntryService {
 	 * ワールドボーダーの外にはしない。見つからなければ決まった出現位置にする。
 	 */
 	private CompletableFuture<Vec3> spreadSpawn(ServerLevel level, Vec3 base) {
-		int radius = ConfigManager.get().spawnSpreadRadius;
+		int radius = manager.settings().spawnSpreadRadius();
 		if (radius <= 0) {
 			return CompletableFuture.completedFuture(base);
 		}
@@ -123,6 +138,15 @@ public final class EntryService {
 		double margin = SPREAD_BORDER_MARGIN;
 		double x = Math.clamp(base.x + Math.cos(angle) * distance, border.getMinX() + margin, border.getMaxX() - margin);
 		double z = Math.clamp(base.z + Math.sin(angle) * distance, border.getMinZ() + margin, border.getMaxZ() - margin);
+		if (manager.dimension() == ResourceDimension.NETHER) {
+			BlockPos target = BlockPos.containing(x, base.y, z);
+			return NetherSpawnFinder.find(level, target, NETHER_SPREAD_SEARCH_RADIUS)
+					.thenApply(found -> found != null ? found : base)
+					.exceptionally(e -> {
+						AKSpareEarth.LOGGER.warn("Could not find a spread spawn position near {}: {}", target, e.toString());
+						return base;
+					});
+		}
 		BlockPos target = BlockPos.containing(x, level.getSeaLevel(), z);
 		return PlayerSpawnFinder.findSpawn(level, target)
 				.exceptionally(e -> {
@@ -136,6 +160,16 @@ public final class EntryService {
 		BlockPos saved = manager.state().spawnPos;
 		if (saved != null) {
 			return CompletableFuture.completedFuture(Vec3.atBottomCenterOf(saved));
+		}
+		if (manager.dimension() == ResourceDimension.NETHER) {
+			// 天井のある次元。バニラの安全地点探しは地表を前提にしているので使わない（詳細設計 6.2.1）
+			Vec3 fallback = new Vec3(0.5, NETHER_FALLBACK_Y, 0.5);
+			return NetherSpawnFinder.find(level, new BlockPos(0, NETHER_FALLBACK_Y, 0), NETHER_SEARCH_RADIUS)
+					.thenApply(found -> found != null ? found : fallback)
+					.exceptionally(e -> {
+						AKSpareEarth.LOGGER.warn("Could not find a spawn position in the resource nether: {}", e.toString());
+						return fallback;
+					});
 		}
 		return PlayerSpawnFinder.findSpawn(level, new BlockPos(0, level.getSeaLevel(), 0))
 				.exceptionally(e -> {
@@ -155,10 +189,10 @@ public final class EntryService {
 		// 待っている間に作り直されていないか
 		if (state.status != WorldStatus.ACTIVE || state.generation != prepared.generation()
 				|| manager.level() != prepared.level()) {
-			player.sendSystemMessage(Messages.entryCancelledByReset());
+			player.sendSystemMessage(Messages.entryCancelledByReset(manager.displayName()));
 			return;
 		}
-		if (!player.isAlive() || ModConstants.isResourceLevel(player.level())) {
+		if (!player.isAlive() || com.akf.sparearth.ModConstants.isResourceLevel(player.level())) {
 			return;
 		}
 
@@ -189,7 +223,7 @@ public final class EntryService {
 				TeleportTransition.DO_NOTHING));
 		// 帰還用ポータルの中に出るので、一度ポータルから出るまで反応しないようにする
 		player.setPortalCooldown();
-		player.sendSystemMessage(Messages.enterNotice());
+		player.sendSystemMessage(Messages.enterNotice(manager.displayName()));
 		if (spread && state.returnPortal != null) {
 			BlockPos portal = state.returnPortal;
 			player.sendSystemMessage(Messages.returnPortalHintAt(portal.getX(), portal.getY(), portal.getZ()));
@@ -218,12 +252,12 @@ public final class EntryService {
 	// ---- 退出（詳細設計 6.3） ----
 
 	/**
-	 * 帰還ポイントへ戻す。資源ワールドにいないときは何もしない。
+	 * 帰還ポイントへ戻す。この次元（資源ワールド・資源ネザーのうち、このマネージャーのもの）にいないときは何もしない。
 	 *
 	 * @return 戻したら true
 	 */
 	public boolean leave(ServerPlayer player, LeaveReason reason) {
-		if (!ModConstants.isResourceLevel(player.level())) {
+		if (!manager.dimension().key().equals(player.level().dimension())) {
 			return false;
 		}
 		if (player.isDeadOrDying()) {
@@ -239,7 +273,7 @@ public final class EntryService {
 			player.stopRiding();  // 乗り物は資源ワールドに残す
 		}
 
-		ReturnDestination.Result result = ReturnDestination.of(player);
+		ReturnDestination.Result result = ReturnDestination.of(player, manager.state(), ReturnKind.ENTRY_POINT);
 		ResourceWorldState state = manager.state();
 		state.entryPoints.remove(player.getUUID());  // teleport より前に消す（イベントと二重にならないように）
 		state.setDirty();
@@ -254,8 +288,8 @@ public final class EntryService {
 			state.setDirty();
 		} else {
 			player.sendSystemMessage(switch (reason) {
-				case WORLD_RESET -> Messages.returnedByReset(result.kind());
-				case TIME_LIMIT -> Messages.returnedByTimeLimit(ConfigManager.get().stayLimitMinutes, result.kind());
+				case WORLD_RESET -> Messages.returnedByReset(manager.displayName(), result.kind());
+				case TIME_LIMIT -> Messages.returnedByTimeLimit(manager.settings().stayLimitMinutes(), result.kind());
 				default -> Messages.returned(result.kind());
 			});
 		}

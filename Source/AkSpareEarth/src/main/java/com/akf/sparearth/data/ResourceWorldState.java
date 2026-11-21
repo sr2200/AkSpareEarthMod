@@ -12,14 +12,18 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jspecify.annotations.Nullable;
 
+import com.akf.sparearth.world.ResourceDimension;
+
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * 資源ワールドの永続データ（詳細設計 10章）。
- * ワールド全体の保存領域（server.getDataStorage()）に data/ak_spare_earth/state.dat として保存する。
+ * 資源ワールド・資源ネザーの永続データ（詳細設計 10章）。次元ごとに 1 つ。
+ * ワールド全体の保存領域（server.getDataStorage()）に data/ak_spare_earth/state.dat（資源ワールド）・
+ * nether_state.dat（資源ネザー）として保存する。
  * 値を変えたら必ず setDirty() を呼ぶ。
  */
 public final class ResourceWorldState extends SavedData {
@@ -41,11 +45,14 @@ public final class ResourceWorldState extends SavedData {
 			Codec.STRING.optionalFieldOf("customName").forGetter(s -> Optional.ofNullable(s.customName))
 	).apply(i, ResourceWorldState::new));
 
-	public static final SavedDataType<ResourceWorldState> TYPE = new SavedDataType<>(
-			ModConstants.id("state"),
-			ResourceWorldState::new,
-			CODEC,
-			null);
+	/** 次元ごとの保存先。資源ワールドは state.dat（前の版と同じ）、資源ネザーは nether_state.dat。 */
+	private static final Map<ResourceDimension, SavedDataType<ResourceWorldState>> TYPES = new EnumMap<>(ResourceDimension.class);
+
+	static {
+		for (ResourceDimension d : ResourceDimension.values()) {
+			TYPES.put(d, new SavedDataType<>(ModConstants.id(d.stateId()), ResourceWorldState::new, CODEC, null));
+		}
+	}
 
 	/** 今の世代番号（0 = まだ作ったことがない）。 */
 	public long generation;
@@ -95,8 +102,8 @@ public final class ResourceWorldState extends SavedData {
 		this.customName = customName.orElse(null);
 	}
 
-	public static ResourceWorldState get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+	public static ResourceWorldState get(MinecraftServer server, ResourceDimension dimension) {
+		return server.getDataStorage().computeIfAbsent(TYPES.get(dimension));
 	}
 
 	/** クラッシュに備えて、すぐ保存する（状態を DELETING にしたときなど）。 */

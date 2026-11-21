@@ -1,34 +1,68 @@
 package com.akf.sparearth.portal;
 
 import com.akf.sparearth.mixin.PortalShapeAccessor;
+import com.akf.sparearth.world.ResourceDimension;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.NetherPortalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.portal.PortalShape;
+import org.jspecify.annotations.Nullable;
 
 /**
  * 入場用ポータルの枠の判定（詳細設計 12.1）。サーバーとクライアントの両方で使う。
- * 上辺・下辺がすべてネザライトブロック、左辺・右辺がすべてダイヤブロックなら本 Mod のポータル。四隅は見ない。
+ * 上辺・下辺がすべてネザライトブロックで、左辺・右辺がすべてダイヤブロックなら資源ワールド行き、
+ * すべて古代の残骸なら資源ネザー行き。四隅は見ない。
  */
 public final class PortalFrame {
+	/** 上辺・下辺の素材（どちらの入場用ポータルも同じ）。 */
+	public static final Block TOP_BOTTOM = Blocks.NETHERITE_BLOCK;
+	/** 資源ワールド行きの左辺・右辺。 */
+	public static final Block SIDE_OVERWORLD = Blocks.DIAMOND_BLOCK;
+	/** 資源ネザー行きの左辺・右辺。 */
+	public static final Block SIDE_NETHER = Blocks.ANCIENT_DEBRIS;
+
 	/** 枠の種類。 */
 	public enum Kind {
-		/** 本 Mod の素材（ネザライトブロック・ダイヤブロック）を使っていない。普通のネザーポータル */
-		VANILLA,
-		/** 本 Mod の入場用ポータル */
-		SPARE,
+		/** 本 Mod の素材を使っていない。普通のネザーポータル */
+		VANILLA(null),
+		/** 資源ワールドの入場用ポータル（左右がダイヤブロック） */
+		SPARE(ResourceDimension.OVERWORLD),
+		/** 資源ネザーの入場用ポータル（左右が古代の残骸） */
+		SPARE_NETHER(ResourceDimension.NETHER),
 		/** 本 Mod の素材と他の素材が混ざっている、または配置が違う */
-		MIXED
+		MIXED(null);
+
+		private final @Nullable ResourceDimension target;
+
+		Kind(@Nullable ResourceDimension target) {
+			this.target = target;
+		}
+
+		/** 本 Mod の入場用ポータル（資源ワールド行き・資源ネザー行き）か。 */
+		public boolean isSpare() {
+			return target != null;
+		}
+
+		/** 行き先の次元。本 Mod の入場用ポータルでなければ null。 */
+		public @Nullable ResourceDimension target() {
+			return target;
+		}
 	}
 
 	private PortalFrame() {
 	}
 
 	private static boolean isSpareMaterial(BlockState state) {
-		return state.is(Blocks.NETHERITE_BLOCK) || state.is(Blocks.DIAMOND_BLOCK);
+		return state.is(TOP_BOTTOM) || state.is(SIDE_OVERWORLD) || state.is(SIDE_NETHER);
+	}
+
+	/** その次元へ行く入場用ポータル（帰還用ポータルも同じ）の左辺・右辺の素材。 */
+	public static Block sideFor(ResourceDimension dimension) {
+		return dimension == ResourceDimension.NETHER ? SIDE_NETHER : SIDE_OVERWORLD;
 	}
 
 	/** 形から枠の種類を調べる。 */
@@ -42,30 +76,34 @@ public final class PortalFrame {
 			return Kind.VANILLA;
 		}
 
-		boolean pattern = true;   // 本 Mod の配置どおりか
-		boolean anySpare = false; // 本 Mod の素材を 1 つでも使っているか
+		boolean topBottom = true;   // 上辺・下辺がすべてネザライトブロックか
+		boolean sidesOverworld = true;  // 左辺・右辺がすべてダイヤブロックか
+		boolean sidesNether = true;     // 左辺・右辺がすべて古代の残骸か
+		boolean anySpare = false;   // 本 Mod の素材を 1 つでも使っているか
 
-		// 上辺・下辺：ネザライトブロック
 		BlockPos bottomRow = bottomLeft.below();
 		BlockPos topRow = bottomLeft.above(height);
 		for (int i = 0; i < width; i++) {
 			BlockState bottom = level.getBlockState(bottomRow.relative(right, i));
 			BlockState top = level.getBlockState(topRow.relative(right, i));
-			pattern &= bottom.is(Blocks.NETHERITE_BLOCK) && top.is(Blocks.NETHERITE_BLOCK);
+			topBottom &= bottom.is(TOP_BOTTOM) && top.is(TOP_BOTTOM);
 			anySpare |= isSpareMaterial(bottom) || isSpareMaterial(top);
 		}
-		// 左辺・右辺：ダイヤブロック
 		BlockPos leftColumn = bottomLeft.relative(right.getOpposite());
 		BlockPos rightColumn = bottomLeft.relative(right, width);
 		for (int j = 0; j < height; j++) {
 			BlockState left = level.getBlockState(leftColumn.above(j));
 			BlockState rightSide = level.getBlockState(rightColumn.above(j));
-			pattern &= left.is(Blocks.DIAMOND_BLOCK) && rightSide.is(Blocks.DIAMOND_BLOCK);
+			sidesOverworld &= left.is(SIDE_OVERWORLD) && rightSide.is(SIDE_OVERWORLD);
+			sidesNether &= left.is(SIDE_NETHER) && rightSide.is(SIDE_NETHER);
 			anySpare |= isSpareMaterial(left) || isSpareMaterial(rightSide);
 		}
 
-		if (pattern) {
+		if (topBottom && sidesOverworld) {
 			return Kind.SPARE;
+		}
+		if (topBottom && sidesNether) {
+			return Kind.SPARE_NETHER;
 		}
 		return anySpare ? Kind.MIXED : Kind.VANILLA;
 	}
@@ -78,9 +116,5 @@ public final class PortalFrame {
 		}
 		PortalShape shape = PortalShape.findAnyShape(level, portalPos, state.getValue(NetherPortalBlock.AXIS));
 		return classify(level, shape);
-	}
-
-	public static boolean isSpare(BlockGetter level, BlockPos portalPos) {
-		return classifyAt(level, portalPos) == Kind.SPARE;
 	}
 }

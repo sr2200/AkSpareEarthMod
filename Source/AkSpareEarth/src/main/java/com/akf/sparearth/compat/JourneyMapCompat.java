@@ -1,18 +1,20 @@
 package com.akf.sparearth.compat;
 
 import com.akf.sparearth.AKSpareEarth;
-import com.akf.sparearth.ModConstants;
+import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.config.ConfigManager;
 import journeymap.api.services.Services;
 import journeymap.common.properties.DimensionProperties;
 import journeymap.common.properties.PropertiesManager;
 import journeymap.common.properties.ServerOption;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 
 /**
  * JourneyMap 連携（詳細設計 7.10）。任意依存。
  * disableJourneyMap = true なら、JourneyMap のサーバー設定（次元ごとの設定）に
- * 資源ワールドの地図・ミニマップを無効にする値を書き込む。
+ * 資源ワールド・資源ネザーの地図・ミニマップを無効にする値を書き込む。
  * JourneyMap は次元を移るたびにその次元の設定をクライアントへ送るので、本 Mod はサーバー側だけにあればよい。
  * 公開 API ではなく JourneyMap 内部のクラスを使うため、失敗してもログだけ出して続ける。
  * <p>
@@ -60,8 +62,10 @@ public final class JourneyMapCompat {
 				return;
 			}
 			pending = false;
-			Impl.disableMapping();
-			AKSpareEarth.LOGGER.info("Disabled JourneyMap mapping in {}", ModConstants.RESOURCE_LEVEL.identifier());
+			for (ResourceDimension d : ResourceDimension.values()) {
+				Impl.disableMapping(d.key());
+				AKSpareEarth.LOGGER.info("Disabled JourneyMap mapping in {}", d.key().identifier());
+			}
 		} catch (Throwable t) {
 			pending = false;
 			AKSpareEarth.LOGGER.warn("Failed to disable JourneyMap mapping in the resource world", t);
@@ -75,8 +79,8 @@ public final class JourneyMapCompat {
 			return Services.COMMON_SERVICE != null && Services.COMMON_SERVICE.getServer() != null;
 		}
 
-		static void disableMapping() {
-			DimensionProperties p = PropertiesManager.getInstance().getDimProperties(ModConstants.RESOURCE_LEVEL);
+		static void disableMapping(ResourceKey<Level> key) {
+			DimensionProperties p = PropertiesManager.getInstance().getDimProperties(key);
 			p.enabled.set(true);  // 全体の設定ではなく、この次元の設定を使わせる
 			p.surfaceMapping.set(ServerOption.NONE);
 			p.topoMapping.set(ServerOption.NONE);

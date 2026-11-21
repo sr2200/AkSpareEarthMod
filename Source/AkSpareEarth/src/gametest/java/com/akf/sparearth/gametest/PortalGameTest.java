@@ -77,7 +77,7 @@ public class PortalGameTest implements FabricClientGameTest {
 					+ (sideBlock.getX() - 0.5) + " " + (sideBlock.getY() + 1) + " " + (sideBlock.getZ() + 0.5) + " {fuse:0}");
 			ctx.waitTicks(10);
 			server.runOnServer(s -> {
-				ServerLevel level = ResourceWorldManager.get(s).level();
+				ServerLevel level = ResourceWorldManager.get(s, com.akf.sparearth.world.ResourceDimension.OVERWORLD).level();
 				check(level.getBlockState(frameBlock).is(Blocks.NETHERITE_BLOCK), "bottom frame should remain");
 				check(level.getBlockState(sideBlock).is(Blocks.DIAMOND_BLOCK), "side frame should remain");
 				check(level.getBlockState(returnPortal).is(Blocks.NETHER_PORTAL), "portal blocks should remain");

@@ -15,7 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.function.Predicate;
 
 /**
- * nether_portal のモデルを包み、本 Mod の枠の中にあるときだけ、灰色のテクスチャに差し替えて portalColor の色を付ける（詳細設計 12.1）。
+ * nether_portal のモデルを包み、本 Mod の枠の中にあるときだけ、灰色のテクスチャに差し替えて色を付ける（詳細設計 12.1）。
+ * 資源ワールド行きは portalColor、資源ネザー行きは netherPortalColor。
  * 普通のネザーポータルはそのまま描く。
  */
 public final class SparePortalModel extends WrapperBlockStateModel {
@@ -31,11 +32,12 @@ public final class SparePortalModel extends WrapperBlockStateModel {
 	@Override
 	public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state,
 						  RandomSource random, Predicate<Direction> cullTest) {
-		if (!PortalFrame.isSpare(level, pos)) {
+		PortalFrame.Kind kind = PortalFrame.classifyAt(level, pos);
+		if (!kind.isSpare()) {
 			super.emitQuads(emitter, level, pos, state, random, cullTest);
 			return;
 		}
-		int argb = 0xFF000000 | ConfigManager.get().portalRgb();
+		int argb = 0xFF000000 | ConfigManager.get().portalRgb(kind.target());
 		float fromWidth = from.getU1() - from.getU0();
 		float fromHeight = from.getV1() - from.getV0();
 		emitter.pushTransform(quad -> {
@@ -57,7 +59,7 @@ public final class SparePortalModel extends WrapperBlockStateModel {
 	@Override
 	public Object createGeometryKey(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
 		// 位置（周りの枠）と設定で見た目が変わるので、本 Mod のポータルはキャッシュさせない
-		if (PortalFrame.isSpare(level, pos)) {
+		if (PortalFrame.classifyAt(level, pos).isSpare()) {
 			return null;
 		}
 		return super.createGeometryKey(level, pos, state, random);

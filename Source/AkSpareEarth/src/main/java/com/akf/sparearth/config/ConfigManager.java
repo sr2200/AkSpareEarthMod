@@ -124,28 +124,55 @@ public final class ConfigManager {
 		}
 		c.emptyGraceSeconds = range("emptyGraceSeconds", c.emptyGraceSeconds, 0, 3600, d.emptyGraceSeconds);
 		c.intervalMinutes = range("intervalMinutes", c.intervalMinutes, 5, 525600, d.intervalMinutes);
-		if (SpareEarthConfig.parseTime(c.dailyResetTime) == null) {
-			warn("dailyResetTime", c.dailyResetTime);
-			c.dailyResetTime = d.dailyResetTime;
-		}
+		c.dailyResetTime = time("dailyResetTime", c.dailyResetTime, d.dailyResetTime);
 		c.warningSeconds = range("warningSeconds", c.warningSeconds, 0, 3600, d.warningSeconds);
 		c.worldBorderDiameter = range("worldBorderDiameter", c.worldBorderDiameter, 1000, 59999968, d.worldBorderDiameter);
 		c.enterPermissionLevel = range("enterPermissionLevel", c.enterPermissionLevel, 0, 4, d.enterPermissionLevel);
 		c.enterCooldownSeconds = range("enterCooldownSeconds", c.enterCooldownSeconds, 0, 86400, d.enterCooldownSeconds);
 		c.stayLimitMinutes = range("stayLimitMinutes", c.stayLimitMinutes, 0, 1440, d.stayLimitMinutes);
 		c.spawnSpreadRadius = range("spawnSpreadRadius", c.spawnSpreadRadius, 0, 10000, d.spawnSpreadRadius);
-		if (SpareEarthConfig.parseColor(c.portalColor) < 0) {
-			warn("portalColor", c.portalColor);
-			c.portalColor = d.portalColor;
-		} else {
-			c.portalColor = c.portalColor.trim().toUpperCase(java.util.Locale.ROOT);
+		c.portalColor = color("portalColor", c.portalColor, d.portalColor);
+		c.worldName = name("worldName", c.worldName, d.worldName);
+
+		// 資源ネザー（範囲は資源ワールドの同じ項目と同じ）
+		if (c.netherDeletionTiming == null) {
+			warn("netherDeletionTiming", null);
+			c.netherDeletionTiming = d.netherDeletionTiming;
 		}
-		if (!SpareEarthConfig.isValidWorldName(c.worldName)) {
-			warn("worldName", c.worldName);
-			c.worldName = d.worldName;
-		} else {
-			c.worldName = c.worldName.trim();
+		c.netherEmptyGraceSeconds = range("netherEmptyGraceSeconds", c.netherEmptyGraceSeconds, 0, 3600, d.netherEmptyGraceSeconds);
+		c.netherIntervalMinutes = range("netherIntervalMinutes", c.netherIntervalMinutes, 5, 525600, d.netherIntervalMinutes);
+		c.netherDailyResetTime = time("netherDailyResetTime", c.netherDailyResetTime, d.netherDailyResetTime);
+		c.netherWarningSeconds = range("netherWarningSeconds", c.netherWarningSeconds, 0, 3600, d.netherWarningSeconds);
+		c.netherWorldBorderDiameter = range("netherWorldBorderDiameter", c.netherWorldBorderDiameter, 1000, 59999968,
+				d.netherWorldBorderDiameter);
+		c.netherSpawnSpreadRadius = range("netherSpawnSpreadRadius", c.netherSpawnSpreadRadius, 0, 10000, d.netherSpawnSpreadRadius);
+		c.netherStayLimitMinutes = range("netherStayLimitMinutes", c.netherStayLimitMinutes, 0, 1440, d.netherStayLimitMinutes);
+		c.netherWorldName = name("netherWorldName", c.netherWorldName, d.netherWorldName);
+		c.netherPortalColor = color("netherPortalColor", c.netherPortalColor, d.netherPortalColor);
+	}
+
+	private static String time(String key, String value, String def) {
+		if (SpareEarthConfig.parseTime(value) == null) {
+			warn(key, value);
+			return def;
 		}
+		return value.trim();
+	}
+
+	private static String color(String key, String value, String def) {
+		if (SpareEarthConfig.parseColor(value) < 0) {
+			warn(key, value);
+			return def;
+		}
+		return value.trim().toUpperCase(java.util.Locale.ROOT);
+	}
+
+	private static String name(String key, String value, String def) {
+		if (!SpareEarthConfig.isValidWorldName(value)) {
+			warn(key, value);
+			return def;
+		}
+		return value.trim();
 	}
 
 	private static int range(String key, int value, int min, int max, int def) {

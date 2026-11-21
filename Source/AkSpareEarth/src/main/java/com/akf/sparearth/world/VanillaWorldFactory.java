@@ -30,24 +30,26 @@ import java.util.List;
 /** 自前実装の WorldFactory（詳細設計 4章）。 */
 public final class VanillaWorldFactory implements WorldFactory {
 	@Override
-	public ServerLevel create(MinecraftServer server, ResourceKey<Level> key, long seed, boolean fresh) {
+	public ServerLevel create(MinecraftServer server, ResourceDimension dimension, long seed, boolean fresh) {
 		if (!server.isSameThread()) {
 			throw new IllegalStateException("WorldFactory.create must be called on the server thread");
 		}
+		ResourceKey<Level> key = dimension.key();
 		MinecraftServerAccessor accessor = (MinecraftServerAccessor) server;
 		if (accessor.akse$getLevels().containsKey(key)) {
 			throw new IllegalStateException("Level already registered: " + key);
 		}
 
-		// 標準のオーバーワールド。現世の地形設定（スーパーフラットなど）は使わない
+		// 標準のオーバーワールド・ネザー。現世の地形設定（スーパーフラットなど）は使わない
+		boolean nether = dimension == ResourceDimension.NETHER;
 		RegistryAccess registries = server.registryAccess();
 		Holder<DimensionType> type = registries.lookupOrThrow(Registries.DIMENSION_TYPE)
-				.getOrThrow(BuiltinDimensionTypes.OVERWORLD);
+				.getOrThrow(nether ? BuiltinDimensionTypes.NETHER : BuiltinDimensionTypes.OVERWORLD);
 		Holder<NoiseGeneratorSettings> noise = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
-				.getOrThrow(NoiseGeneratorSettings.OVERWORLD);
+				.getOrThrow(nether ? NoiseGeneratorSettings.NETHER : NoiseGeneratorSettings.OVERWORLD);
 		Holder<MultiNoiseBiomeSourceParameterList> params = registries
 				.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-				.getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
+				.getOrThrow(nether ? MultiNoiseBiomeSourceParameterLists.NETHER : MultiNoiseBiomeSourceParameterLists.OVERWORLD);
 		LevelStem stem = new LevelStem(type,
 				new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(params), noise));
 
@@ -79,7 +81,7 @@ public final class VanillaWorldFactory implements WorldFactory {
 		if (fresh) {
 			// 開き直すときは、保存されている直径のまま（ワールドボーダーは次元ごとの SavedData）
 			border.setCenter(0, 0);
-			border.setSize(ConfigManager.get().worldBorderDiameter);
+			border.setSize(ConfigManager.get().settings(dimension).worldBorderDiameter());
 		}
 		server.getPlayerList().addWorldborderListener(level);
 

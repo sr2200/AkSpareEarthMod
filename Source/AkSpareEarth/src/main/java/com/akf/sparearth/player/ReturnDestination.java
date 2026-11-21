@@ -12,6 +12,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * 帰還ポイントの計算（基本設計 8.2、詳細設計 7.5）。
@@ -24,20 +25,22 @@ public final class ReturnDestination {
 	private ReturnDestination() {
 	}
 
-	/** 入場地点から順に調べる。 */
-	public static Result of(ServerPlayer player) {
-		return of(player, ReturnKind.ENTRY_POINT);
+	/** リスポーン地点から順に調べる（ログイン時の確認し直し。入場地点は使わない）。 */
+	public static Result of(ServerPlayer player, ReturnKind from) {
+		return of(player, null, from);
 	}
 
 	/**
-	 * from の候補から順に調べる（ログイン時の確認し直しでは、入場地点を飛ばす）。
+	 * from の候補から順に調べる。
+	 *
+	 * @param state 入場地点を持っている次元（いま中にいる資源ワールド・資源ネザー）の永続データ。null なら入場地点を飛ばす
 	 */
-	public static Result of(ServerPlayer player, ReturnKind from) {
+	public static Result of(ServerPlayer player, @Nullable ResourceWorldState state, ReturnKind from) {
 		MinecraftServer server = player.level().getServer();
 
 		// 1. 入場地点
-		if (from == ReturnKind.ENTRY_POINT) {
-			EntryPoint entry = ResourceWorldState.get(server).entryPoints.get(player.getUUID());
+		if (from == ReturnKind.ENTRY_POINT && state != null) {
+			EntryPoint entry = state.entryPoints.get(player.getUUID());
 			if (entry != null && !ModConstants.isResourceLevel(entry.dimension())) {
 				ServerLevel level = server.getLevel(entry.dimension());
 				if (level != null && isFree(level, player, entry.pos())) {

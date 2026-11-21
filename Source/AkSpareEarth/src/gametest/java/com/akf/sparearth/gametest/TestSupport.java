@@ -137,7 +137,7 @@ final class TestSupport {
 	}
 
 	static ResourceWorldState state(MinecraftServer server) {
-		return ResourceWorldManager.get(server).state();
+		return ResourceWorldManager.get(server, com.akf.sparearth.world.ResourceDimension.OVERWORLD).state();
 	}
 
 	// ---- 判定 ----

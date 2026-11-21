@@ -13,6 +13,7 @@
 		"PortalShapeAccessor",
 		"PortalShapeMixin",
 		"PrepareSpawnTaskMixin",
+		"RespawnAnchorBlockMixin",
 		"ServerExplosionMixin",
 		"ServerChunkCacheMixin",
 		"ServerLevelMixin",

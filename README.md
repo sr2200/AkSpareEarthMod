@@ -29,6 +29,7 @@
 | 滞在時間の制限 | 入ってから 90 分（実時間）で帰還ポイントへ戻す。残り時間はボスバーで表示する |
 | 入場用ポータル | ネザーポータルの枠の素材違いで資源ワールドに入れる |
 | 帰還用ポータル | 資源ワールドの出現位置に自動で作る。壊せない |
+| 資源ネザー | ディメンション `ak_spare_earth:resource_nether`。標準のネザーの地形。世代・シード値・削除タイミングは資源ワールドとは別に管理する（設定は `nether` で始まる項目） |
 
 帰還ポイントは「入場した場所 → リスポーン地点 → ワールドのスポーン地点」の順に、使えるものを選ぶ。
 
@@ -59,9 +60,19 @@ D . . D
   N N
 ```
 
+**資源ネザー**には、左辺・右辺を**古代の残骸**にした枠（上辺・下辺はネザライトブロック）で入る。中は赤に光る。コマンドは `/akspareearth enter nether`。資源ワールドの中から資源ネザーへは直接入れない（いったん戻る）。
+
+```text
+  N N        N：ネザライトブロック
+A . . A      A：古代の残骸
+A . . A      .：ポータル（火をつける）
+A . . A
+  N N
+```
+
 ### 戻る
 
-- 資源ワールドの出現位置にある帰還用ポータルに入る。
+- 資源ワールド（資源ネザー）の出現位置にある帰還用ポータルに入る。
 - または `/akspareearth leave`
 
 ### 注意
@@ -83,6 +94,8 @@ D . . D
 | `/akspareearth name [名前]` | 2 | 今の世代に名前を付ける（メッセージ・ボスバーに出る）。名前を省くと `worldName` の書式に戻す |
 | `/akspareearth reload` | 2 | 設定ファイルを読み直す |
 
+資源ネザーを対象にするときは `nether` を付ける：`enter nether`・`info nether`・`reset nether [seed]`・`reset nether cancel`・`name nether [名前]`。`leave` はどちらにいても使える。
+
 ## 設定
 
 設定ファイルは `config/ak_spare_earth.json`（初回起動時に作る）。編集したら `/akspareearth reload` で読み直す。Mod Menu と YACL の両方を入れていれば、Mod Menu の一覧から設定画面を開ける。
@@ -96,7 +109,6 @@ D . . D
 | `warningSeconds` | `300` | 削除予告を始める秒数（0 で予告しない） |
 | `regenerateImmediately` | `false` | 削除のすぐ後に次の世代を作るか（false なら次の入場時に作る） |
 | `worldBorderDiameter` | `10000` | ワールドボーダーの直径（次の世代から反映） |
-| `spawnSearchRadius` | `256` | 出現位置を探す最大半径 |
 | `spawnSpreadRadius` | `0` | 入場するたびに出現位置を最大この距離だけずらす（0 でずらさない） |
 | `allowSetRespawnInResourceWorld` | `false` | 資源ワールドでリスポーン地点の設定を許すか |
 | `allowPortals` | `false` | 資源ワールドでネザーポータル・エンドポータルを使えるようにするか |
@@ -109,6 +121,12 @@ D . . D
 | `disableJourneyMap` | `true` | 資源ワールドで JourneyMap の地図・ミニマップを使えなくするか |
 | `worldName` | `"資源ワールド 第 {n} 世代"` | 資源ワールドの名前（メッセージ・ボスバーに出る）。`{n}` は世代番号 |
 | `portalColor` | `"#5DBB3F"` | 入場用ポータルの色（`#RRGGBB`）。クライアント側の設定 |
+| `netherEnabled` | `true` | 資源ネザーを使うか。`false` にすると今の世代も削除する |
+| `netherDeletionTiming` ほか | 資源ワールドと同じ | 資源ネザー用の `deletionTiming`・`emptyGraceSeconds`・`intervalMinutes`・`dailyResetTime`・`warningSeconds`・`regenerateImmediately`・`worldBorderDiameter`・`spawnSpreadRadius`・`stayLimitMinutes`（キーは頭に `nether` を付けたもの。例：`netherStayLimitMinutes`） |
+| `netherWorldName` | `"資源ネザー 第 {n} 世代"` | 資源ネザーの名前 |
+| `netherPortalColor` | `"#E0522C"` | 資源ネザー用の入場用ポータルの色。クライアント側の設定 |
+
+- 上の表のうち `nether` で始まらない項目は資源ワールド用。ただし `allowSetRespawnInResourceWorld`・`allowPortals`・`enterPermissionLevel`・`enterCooldownSeconds`・`stayLimitExemptAdmins`・`announceSeed`・`disableJourneyMap` は資源ネザーにも効く。
 
 - メッセージ・設定画面は日本語だけ。
 - 本 Mod を入れていないクライアントでは、ポータルはネザーポータルと同じ紫で見える。

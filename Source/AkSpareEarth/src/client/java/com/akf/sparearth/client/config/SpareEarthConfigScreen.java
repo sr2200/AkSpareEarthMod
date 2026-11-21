@@ -150,12 +150,81 @@ public final class SpareEarthConfigScreen {
 				.controller(opt -> ColorControllerBuilder.create(opt).allowAlpha(false))
 				.build());
 
+		// ---- 資源ネザー（資源ワールドとは別に管理する。基本設計 9.2） ----
+		ConfigCategory.Builder nether = ConfigCategory.createBuilder()
+				.name(t("category.nether", "資源ネザー"));
+		nether.option(boolOption("netherEnabled", "資源ネザーを使う",
+				"オフにすると、資源ネザーに入れなくなり、今の世代も削除する（中にいる人は戻される）",
+				defaults.netherEnabled, () -> edit.netherEnabled, v -> edit.netherEnabled = v));
+		nether.option(Option.<DeletionTiming>createBuilder()
+				.name(t("netherDeletionTiming", "削除タイミング"))
+				.description(OptionDescription.of(t("netherDeletionTiming.desc",
+						"資源ネザーの削除タイミング。選び方は資源ワールドと同じ")))
+				.binding(defaults.netherDeletionTiming, () -> edit.netherDeletionTiming, v -> edit.netherDeletionTiming = v)
+				.controller(opt -> EnumControllerBuilder.create(opt).enumClass(DeletionTiming.class))
+				.build());
+		nether.option(intOption("netherEmptyGraceSeconds", "全員いなくなってから削除するまでの秒数",
+				"ON_EMPTY のとき、資源ネザーから全員いなくなってから削除するまでの秒数",
+				0, 3600, defaults.netherEmptyGraceSeconds, () -> edit.netherEmptyGraceSeconds, v -> edit.netherEmptyGraceSeconds = v));
+		nether.option(intOption("netherIntervalMinutes", "リセット間隔（分）",
+				"INTERVAL のときのリセット間隔（分、実時間）",
+				5, 525600, defaults.netherIntervalMinutes, () -> edit.netherIntervalMinutes, v -> edit.netherIntervalMinutes = v));
+		nether.option(Option.<String>createBuilder()
+				.name(t("netherDailyResetTime", "毎日のリセット時刻"))
+				.description(OptionDescription.of(t("netherDailyResetTime.desc",
+						"DAILY のときのリセット時刻（HH:mm、サーバーのローカル時刻）。読めない値は保存されません")))
+				.binding(defaults.netherDailyResetTime, () -> edit.netherDailyResetTime, v -> {
+					if (SpareEarthConfig.parseTime(v) != null) {
+						edit.netherDailyResetTime = v.trim();
+					}
+				})
+				.controller(StringControllerBuilder::create)
+				.build());
+		nether.option(intOption("netherWarningSeconds", "削除予告を始める秒数",
+				"INTERVAL / DAILY のとき、削除の何秒前から予告するか（0 で予告しない）",
+				0, 3600, defaults.netherWarningSeconds, () -> edit.netherWarningSeconds, v -> edit.netherWarningSeconds = v));
+		nether.option(boolOption("netherRegenerateImmediately", "削除のすぐ後に次の世代を作る",
+				"オフなら、次に誰かが入場するときに作る",
+				defaults.netherRegenerateImmediately, () -> edit.netherRegenerateImmediately, v -> edit.netherRegenerateImmediately = v));
+		nether.option(intOption("netherStayLimitMinutes", "滞在時間の制限（分）",
+				"資源ネザーに一度に滞在できる時間（分、実時間）。0 で制限しない",
+				0, 1440, defaults.netherStayLimitMinutes, () -> edit.netherStayLimitMinutes, v -> edit.netherStayLimitMinutes = v));
+		nether.option(intOption("netherSpawnSpreadRadius", "出現位置をずらす距離",
+				"入場するたびに、帰還用ポータルの位置から最大この距離（ブロック）までずらして出現させる。0 なら毎回帰還用ポータルの中に出る",
+				0, 10000, defaults.netherSpawnSpreadRadius, () -> edit.netherSpawnSpreadRadius, v -> edit.netherSpawnSpreadRadius = v));
+		nether.option(intOption("netherWorldBorderDiameter", "ワールドボーダーの直径",
+				"資源ネザーのワールドボーダーの直径（ブロック）。次の世代から反映される",
+				1000, 59999968, defaults.netherWorldBorderDiameter, () -> edit.netherWorldBorderDiameter,
+				v -> edit.netherWorldBorderDiameter = v));
+		nether.option(Option.<String>createBuilder()
+				.name(t("netherWorldName", "資源ネザーの名前"))
+				.description(OptionDescription.of(t("netherWorldName.desc",
+						"メッセージやボスバーに出す名前。{n} は世代番号になる。/akspareearth name nether で付けた名前があればそちらが優先される。空・"
+								+ SpareEarthConfig.WORLD_NAME_MAX_LENGTH + " 文字を超える値は保存されません")))
+				.binding(defaults.netherWorldName, () -> edit.netherWorldName, v -> {
+					if (SpareEarthConfig.isValidWorldName(v)) {
+						edit.netherWorldName = v.trim();
+					}
+				})
+				.controller(StringControllerBuilder::create)
+				.build());
+		nether.option(Option.<Color>createBuilder()
+				.name(t("netherPortalColor", "資源ネザー用の入場用ポータルの色"))
+				.description(OptionDescription.of(t("netherPortalColor.desc",
+						"ネザライトブロックと古代の残骸で作った入場用ポータルの中と粒子の色。この項目は自分の画面だけに反映される（マルチプレイでも同じ）")))
+				.binding(new Color(defaults.netherPortalRgb()),
+						() -> new Color(edit.netherPortalRgb()),
+						v -> edit.netherPortalColor = SpareEarthConfig.formatColor(v.getRGB()))
+				.controller(opt -> ColorControllerBuilder.create(opt).allowAlpha(false))
+				.build());
+
 		return YetAnotherConfigLib.createBuilder()
 				.title(t("title", "AK Spare Earth の設定"))
 				.category(deletion.build())
 				.category(entry.build())
 				.category(guard.build())
 				.category(other.build())
+				.category(nether.build())
 				.save(() -> save(edit))
 				.build()
 				.generateScreen(parent);
@@ -191,17 +260,13 @@ public final class SpareEarthConfigScreen {
 	private static void save(SpareEarthConfig edit) {
 		SpareEarthConfig old = ConfigManager.get().copy();
 		ConfigManager.saveAndApply(edit);
-		if (!old.portalColor.equalsIgnoreCase(ConfigManager.get().portalColor)) {
+		SpareEarthConfig now = ConfigManager.get();
+		if (!old.portalColor.equalsIgnoreCase(now.portalColor) || !old.netherPortalColor.equalsIgnoreCase(now.netherPortalColor)) {
 			SparePortalClient.redraw();  // ポータルの色はクライアントで描き直す（詳細設計 11.3）
 		}
 		IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
 		if (server != null) {
-			server.execute(() -> {
-				ResourceWorldManager manager = ResourceWorldManager.get(server);
-				if (manager != null) {
-					manager.onConfigReloaded(old);
-				}
-			});
+			server.execute(() -> ResourceWorldManager.configReloadedAll(server, old));
 		}
 	}
 }

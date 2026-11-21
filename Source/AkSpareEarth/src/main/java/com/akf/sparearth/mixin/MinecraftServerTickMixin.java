@@ -18,9 +18,6 @@ import java.util.function.BooleanSupplier;
 public abstract class MinecraftServerTickMixin {
 	@Inject(method = "tickServer", at = @At("HEAD"))
 	private void akse$runLevelTasks(BooleanSupplier hasTimeLeft, CallbackInfo ci) {
-		ResourceWorldManager manager = ResourceWorldManager.get((MinecraftServer) (Object) this);
-		if (manager != null) {
-			manager.queue().run();
-		}
+		ResourceWorldManager.runQueue((MinecraftServer) (Object) this);
 	}
 }

@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * ネザーポータルの行き先を変える。
  * <ul>
- *   <li>本 Mod の入場用ポータル：資源ワールドへ入場する（詳細設計 12.1）。バニラの移動はしない</li>
+ *   <li>本 Mod の入場用ポータル：枠の素材に合わせて資源ワールド・資源ネザーへ入場する（詳細設計 12.1）。バニラの移動はしない</li>
  *   <li>素材が混ざった枠：どこへも移動しない</li>
  *   <li>allowPortals = false なら、資源ワールドのネザーポータルに入っても移動しない（基本設計 12.2）</li>
  * </ul>
@@ -28,8 +28,8 @@ public abstract class NetherPortalBlockMixin {
 	private void akse$redirectDestination(ServerLevel level, Entity entity, BlockPos pos,
 										  CallbackInfoReturnable<TeleportTransition> cir) {
 		PortalFrame.Kind kind = PortalFrame.classifyAt(level, pos);
-		if (kind == PortalFrame.Kind.SPARE) {
-			SparePortalEntry.onEnterPortal(level, entity);
+		if (kind.isSpare()) {
+			SparePortalEntry.onEnterPortal(level, entity, kind.target());
 			cir.setReturnValue(null);
 			return;
 		}

@@ -1,10 +1,9 @@
 package com.akf.sparearth.portal;
 
-import com.akf.sparearth.ModConstants;
-import com.akf.sparearth.data.ResourceWorldState;
+import com.akf.sparearth.world.ResourceDimension;
+import com.akf.sparearth.world.ResourceWorldManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -15,7 +14,8 @@ import net.minecraft.world.level.portal.PortalShape;
 /**
  * 資源ワールド側の帰還用ポータル（詳細設計 12.1）。
  * ネザーポータルと同じく、出現位置に自動で作る。プレイヤーはポータルの中に出る。
- * 壊せないようにする（壊してネザライトブロック・ダイヤブロックを稼げないようにするため）。
+ * 壊せないようにする（壊してネザライトブロック・ダイヤブロック・古代の残骸を稼げないようにするため）。
+ * 資源ネザーでは、左辺・右辺がダイヤブロックではなく古代の残骸になる（入場用ポータルと同じ素材）。
  * <p>
  * 形は最小の大きさ（内側 2×3）で、向きは X 軸。左下 = 出現位置（足元のブロック）。
  * <pre>
@@ -53,7 +53,9 @@ public final class ReturnPortal {
 			}
 		}
 
-		// 枠：上辺・下辺がネザライトブロック、左辺・右辺がダイヤブロック、四隅は黒曜石
+		// 枠：上辺・下辺がネザライトブロック、左辺・右辺がダイヤブロック（資源ネザーは古代の残骸）、四隅は黒曜石
+		ResourceDimension dimension = ResourceDimension.of(level);
+		BlockState side = PortalFrame.sideFor(dimension != null ? dimension : ResourceDimension.OVERWORLD).defaultBlockState();
 		for (int i = 0; i < WIDTH; i++) {
 			level.setBlock(bottomLeft.relative(RIGHT, i).below(), Blocks.NETHERITE_BLOCK.defaultBlockState(), 3);
 			level.setBlock(bottomLeft.relative(RIGHT, i).above(HEIGHT), Blocks.NETHERITE_BLOCK.defaultBlockState(), 3);
@@ -61,8 +63,8 @@ public final class ReturnPortal {
 		BlockPos left = bottomLeft.relative(RIGHT.getOpposite());
 		BlockPos right = bottomLeft.relative(RIGHT, WIDTH);
 		for (int j = 0; j < HEIGHT; j++) {
-			level.setBlock(left.above(j), Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
-			level.setBlock(right.above(j), Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
+			level.setBlock(left.above(j), side, 3);
+			level.setBlock(right.above(j), side, 3);
 		}
 		level.setBlock(left.below(), Blocks.OBSIDIAN.defaultBlockState(), 3);
 		level.setBlock(right.below(), Blocks.OBSIDIAN.defaultBlockState(), 3);
@@ -83,13 +85,13 @@ public final class ReturnPortal {
 		return bottomLeft;
 	}
 
-	/** 帰還用ポータル（枠・四隅・ポータルブロック）の位置か。資源ワールドの中だけで true になる。 */
+	/** 帰還用ポータル（枠・四隅・ポータルブロック）の位置か。資源ワールド・資源ネザーの中だけで true になる。 */
 	public static boolean isProtected(Level level, BlockPos pos) {
-		if (!(level instanceof ServerLevel serverLevel) || !ModConstants.isResourceLevel(level)) {
+		ResourceWorldManager manager = ResourceWorldManager.of(level);
+		if (manager == null) {
 			return false;
 		}
-		MinecraftServer server = serverLevel.getServer();
-		BlockPos bottomLeft = ResourceWorldState.get(server).returnPortal;
+		BlockPos bottomLeft = manager.state().returnPortal;
 		if (bottomLeft == null || pos.getZ() != bottomLeft.getZ()) {
 			return false;
 		}
