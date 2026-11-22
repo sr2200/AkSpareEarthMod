@@ -15,7 +15,7 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 
 ## 現在の状態
 
-- **実装中**。[Docs/設計書.md](Docs/設計書.md) 14章の手順 1〜9・11（入場用ポータル・帰還用ポータル・ポータルの色・資源ネザーを含む）と設定画面（Mod Menu 21.0.1・YACL 3.9.7+26.3）のコード（`com.akf.sparearth`）は書いてあり、ビルドは通る。
+- **実装中**。[Docs/設計書.md](Docs/設計書.md) 14章の手順 1〜9・11・12（入場用ポータル・帰還用ポータル・ポータルの色・資源ネザー・地形タイプを含む）と設定画面（Mod Menu 21.0.1・YACL 3.9.7+26.3）のコード（`com.akf.sparearth`）は書いてあり、ビルドは通る。
 - 開発用サーバー（プレイヤー無し）で、生成・シード値の差し替え・`reset <seed>`・削除・停止時の削除・起動時の片付けは確認済み。プレイヤーを使うテストは、クライアント GameTest で入退場・ワールドを閉じたときの強制転送・`ON_EMPTY` の予告・ポータル（入場・帰還・壊せない）・滞在時間・死亡画面での時間切れ・管理者の除外・出現位置のずらしを確認済み（詳細設計書 15.3）。**2 人以上・専用サーバー・見た目・設定画面・睡眠はまだ確認していない**（TODO.todo の「確認待ち」）。
 - 開発用サーバーの試験：`run/config/ak_spare_earth.json` を `MANUAL` + `regenerateImmediately: true` にし、コマンドを標準入力から流す（`sh commands.sh | ./gradlew runServer`）。専用サーバーは誰もいないと 60 秒で tick を止めるので注意。
 - コンパイルだけ確かめるときは `./gradlew compileJava compileClientJava compileGametestJava` を使う（`build` はバージョンを上げてしまう）。
@@ -46,7 +46,7 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 - 資源ワールドで死んで落とした持ち物は守らない（削除で消える）。`ON_EMPTY` では最後の 1 人が出たときに削除を予告する。
 - 出現位置は世代ごとに 1 つ（帰還用ポータルの位置）。`spawnSpreadRadius`（デフォルト 0）で入場ごとにずらせる。
 - コマンドは `/akspareearth`（別名なし）。本 Mod のコマンドは `ak` で始める。
-- 資源ワールドの地形は常に標準のオーバーワールド（現世がスーパーフラットでも使い回さない）。
+- 資源ワールドの地形は設定 `terrainPreset`（ワールドプリセットの ID、デフォルト `minecraft:normal`）で選ぶ。現世の地形設定は使い回さない。次の世代から反映し、今の世代の地形タイプは `ResourceWorldState.terrainPreset` に残す。スーパーフラット・デバッグ・天井のあるもの・無い ID は標準の地形にする（`TerrainPresets`、詳細設計書 4.7）。資源ネザーは常に標準のネザー。
 - **資源ネザー**（`ak_spare_earth:resource_nether`、標準のネザーの地形）もある。世代・シード値・削除は資源ワールドとは別に管理する（`ResourceDimension` ごとに `ResourceWorldManager`・`ResourceWorldState`（`nether_state.dat`）を 1 つずつ。詳細設計書 2.3）。設定は `nether` で始まる項目（`DimensionSettings` にまとめる）、コマンドは `enter nether` などサブコマンドのあとに `nether`。入場用ポータルは左右を古代の残骸にした枠。出現位置は `NetherSpawnFinder` で探す（`PlayerSpawnFinder` は天井のある次元で使えない）。資源ネザーの中へのコンソールからの `tp` は `execute in ak_spare_earth:resource_nether run tp ...`。
 - 資源ワールドで 1 人でも寝たら朝にする（`sleepSkipsNight`、デフォルト true）。
 - levels マップの登録・登録解除は `LevelTaskQueue` で `END_SERVER_TICK` に回す（tick 中に変えると CME）。

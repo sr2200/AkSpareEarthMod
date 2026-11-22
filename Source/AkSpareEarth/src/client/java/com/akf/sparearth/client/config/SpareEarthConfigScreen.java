@@ -131,6 +131,20 @@ public final class SpareEarthConfigScreen {
 		other.option(intOption("worldBorderDiameter", "ワールドボーダーの直径",
 				"資源ワールドのワールドボーダーの直径（ブロック）。次の世代から反映される",
 				1000, 59999968, defaults.worldBorderDiameter, () -> edit.worldBorderDiameter, v -> edit.worldBorderDiameter = v));
+		other.option(Option.<String>createBuilder()
+				.name(t("terrainPreset", "資源ワールドの地形タイプ"))
+				.description(OptionDescription.of(t("terrainPreset.desc",
+						"ワールドプリセットの ID。minecraft:normal（標準）・minecraft:large_biomes（大きなバイオーム）・"
+								+ "minecraft:amplified（アンプリファイド）など。データパックや他の Mod のプリセットも書ける。"
+								+ "次の世代から反映される。スーパーフラット・デバッグ・無い ID のときは標準の地形で作る")))
+				.binding(defaults.terrainPreset, () -> edit.terrainPreset, v -> {
+					String id = SpareEarthConfig.normalizePresetId(v);
+					if (id != null) {
+						edit.terrainPreset = id;
+					}
+				})
+				.controller(StringControllerBuilder::create)
+				.build());
 		other.option(boolOption("allowPortals", "資源ワールドでポータルを使える",
 				"オフなら、資源ワールドのネザーポータル・エンドポータルに入っても移動しない",
 				defaults.allowPortals, () -> edit.allowPortals, v -> edit.allowPortals = v));

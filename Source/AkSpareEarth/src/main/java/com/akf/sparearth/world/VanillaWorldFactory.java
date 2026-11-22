@@ -4,23 +4,13 @@ import com.akf.sparearth.AKSpareEarth;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.mixin.MinecraftServerAccessor;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
-import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
-import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
-import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
 import net.minecraft.world.level.border.WorldBorder;
-import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
-import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
-import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.storage.DerivedLevelData;
 
 import java.io.IOException;
@@ -30,7 +20,8 @@ import java.util.List;
 /** 自前実装の WorldFactory（詳細設計 4章）。 */
 public final class VanillaWorldFactory implements WorldFactory {
 	@Override
-	public ServerLevel create(MinecraftServer server, ResourceDimension dimension, long seed, boolean fresh) {
+	public ServerLevel create(MinecraftServer server, ResourceDimension dimension, LevelStem stem, long seed,
+							  boolean fresh) {
 		if (!server.isSameThread()) {
 			throw new IllegalStateException("WorldFactory.create must be called on the server thread");
 		}
@@ -39,19 +30,6 @@ public final class VanillaWorldFactory implements WorldFactory {
 		if (accessor.akse$getLevels().containsKey(key)) {
 			throw new IllegalStateException("Level already registered: " + key);
 		}
-
-		// 標準のオーバーワールド・ネザー。現世の地形設定（スーパーフラットなど）は使わない
-		boolean nether = dimension == ResourceDimension.NETHER;
-		RegistryAccess registries = server.registryAccess();
-		Holder<DimensionType> type = registries.lookupOrThrow(Registries.DIMENSION_TYPE)
-				.getOrThrow(nether ? BuiltinDimensionTypes.NETHER : BuiltinDimensionTypes.OVERWORLD);
-		Holder<NoiseGeneratorSettings> noise = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
-				.getOrThrow(nether ? NoiseGeneratorSettings.NETHER : NoiseGeneratorSettings.OVERWORLD);
-		Holder<MultiNoiseBiomeSourceParameterList> params = registries
-				.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-				.getOrThrow(nether ? MultiNoiseBiomeSourceParameterLists.NETHER : MultiNoiseBiomeSourceParameterLists.OVERWORLD);
-		LevelStem stem = new LevelStem(type,
-				new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(params), noise));
 
 		// 時間・天候・難易度・ゲームルールは現世と同じ
 		DerivedLevelData levelData = new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData());

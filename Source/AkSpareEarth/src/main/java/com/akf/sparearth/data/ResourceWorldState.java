@@ -42,7 +42,8 @@ public final class ResourceWorldState extends SavedData {
 					.forGetter(s -> s.entryPoints),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("lastEntry", Map.of())
 					.forGetter(s -> s.lastEntry),
-			Codec.STRING.optionalFieldOf("customName").forGetter(s -> Optional.ofNullable(s.customName))
+			Codec.STRING.optionalFieldOf("customName").forGetter(s -> Optional.ofNullable(s.customName)),
+			Codec.STRING.optionalFieldOf("terrainPreset").forGetter(s -> Optional.ofNullable(s.terrainPreset))
 	).apply(i, ResourceWorldState::new));
 
 	/** 次元ごとの保存先。資源ワールドは state.dat（前の版と同じ）、資源ネザーは nether_state.dat。 */
@@ -77,6 +78,11 @@ public final class ResourceWorldState extends SavedData {
 	public final Map<UUID, Long> lastEntry;
 	/** /akspareearth name で付けた今の世代の名前。無ければ設定の worldName を使う。世代を作るときに消す。 */
 	public @Nullable String customName;
+	/**
+	 * 今の世代の地形タイプ（ワールドプリセットの ID。詳細設計 4.7）。資源ワールドだけ。世代を作るときに設定 terrainPreset から決める。
+	 * 前の版で作った世代など、無ければ minecraft:normal として扱う。
+	 */
+	public @Nullable String terrainPreset;
 
 	public ResourceWorldState() {
 		this.pendingNotify = new HashMap<>();
@@ -87,7 +93,7 @@ public final class ResourceWorldState extends SavedData {
 	private ResourceWorldState(long generation, WorldStatus status, long seed, long createdAt, long deleteAt,
 							   Optional<Long> nextSeed, Optional<BlockPos> spawnPos, Optional<BlockPos> returnPortal,
 							   Map<UUID, ReturnKind> pendingNotify, Map<UUID, EntryPoint> entryPoints,
-							   Map<UUID, Long> lastEntry, Optional<String> customName) {
+							   Map<UUID, Long> lastEntry, Optional<String> customName, Optional<String> terrainPreset) {
 		this.generation = generation;
 		this.status = status;
 		this.seed = seed;
@@ -100,6 +106,7 @@ public final class ResourceWorldState extends SavedData {
 		this.entryPoints = new HashMap<>(entryPoints);
 		this.lastEntry = new HashMap<>(lastEntry);
 		this.customName = customName.orElse(null);
+		this.terrainPreset = terrainPreset.orElse(null);
 	}
 
 	public static ResourceWorldState get(MinecraftServer server, ResourceDimension dimension) {

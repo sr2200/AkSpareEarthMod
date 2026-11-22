@@ -133,6 +133,13 @@ public final class ConfigManager {
 		c.spawnSpreadRadius = range("spawnSpreadRadius", c.spawnSpreadRadius, 0, 10000, d.spawnSpreadRadius);
 		c.portalColor = color("portalColor", c.portalColor, d.portalColor);
 		c.worldName = name("worldName", c.worldName, d.worldName);
+		// ID の形だけ確かめる。プリセットがあるか・使えるかは、レジストリが要るので作るときに確かめる（TerrainPresets）
+		String preset = SpareEarthConfig.normalizePresetId(c.terrainPreset);
+		if (preset == null) {
+			warn("terrainPreset", c.terrainPreset);
+			preset = d.terrainPreset;
+		}
+		c.terrainPreset = preset;
 
 		// 資源ネザー（範囲は資源ワールドの同じ項目と同じ）
 		if (c.netherDeletionTiming == null) {

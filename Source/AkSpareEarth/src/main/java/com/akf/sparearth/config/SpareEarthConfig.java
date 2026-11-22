@@ -1,6 +1,7 @@
 package com.akf.sparearth.config;
 
 import com.akf.sparearth.world.ResourceDimension;
+import net.minecraft.resources.Identifier;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -36,6 +37,8 @@ public final class SpareEarthConfig {
 	public String portalColor = DEFAULT_PORTAL_COLOR;
 	/** 資源ワールドの名前の書式。{n} を世代番号に置き換える（基本設計 9.2）。/akspareearth name で世代ごとに上書きできる。 */
 	public String worldName = DEFAULT_WORLD_NAME;
+	/** 資源ワールドの地形タイプ（ワールドプリセットの ID。基本設計 4.3）。次の世代から反映する。 */
+	public String terrainPreset = DEFAULT_TERRAIN_PRESET;
 
 	// ---- 資源ネザー（基本設計 9.2。資源ワールドとは別に管理する） ----
 
@@ -56,6 +59,7 @@ public final class SpareEarthConfig {
 
 	public static final String DEFAULT_PORTAL_COLOR = "#5DBB3F";
 	public static final String DEFAULT_NETHER_PORTAL_COLOR = "#E0522C";
+	public static final String DEFAULT_TERRAIN_PRESET = "minecraft:normal";
 	public static final String DEFAULT_WORLD_NAME = "資源ワールド 第 {n} 世代";
 	public static final String DEFAULT_NETHER_WORLD_NAME = "資源ネザー 第 {n} 世代";
 	/** 名前の長さの上限（書式・コマンドの名前とも）。 */
@@ -116,6 +120,15 @@ public final class SpareEarthConfig {
 		return dimension == ResourceDimension.NETHER ? netherPortalRgb() : portalRgb();
 	}
 
+	/** ID として読めれば minecraft: を補った形（amplified → minecraft:amplified）、読めなければ null。 */
+	public static String normalizePresetId(String text) {
+		if (text == null || text.isBlank()) {
+			return null;
+		}
+		Identifier id = Identifier.tryParse(text.trim());
+		return id != null ? id.toString() : null;
+	}
+
 	/** dailyResetTime を時刻にする。読めなければ null。 */
 	public static LocalTime parseTime(String text) {
 		if (text == null) {
@@ -149,6 +162,7 @@ public final class SpareEarthConfig {
 		c.disableJourneyMap = disableJourneyMap;
 		c.portalColor = portalColor;
 		c.worldName = worldName;
+		c.terrainPreset = terrainPreset;
 		c.netherEnabled = netherEnabled;
 		c.netherDeletionTiming = netherDeletionTiming;
 		c.netherEmptyGraceSeconds = netherEmptyGraceSeconds;

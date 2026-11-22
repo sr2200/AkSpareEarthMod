@@ -258,6 +258,14 @@ public final class Messages {
 		return t("info.created_at", "作成日時：%s", time);
 	}
 
+	public static MutableComponent infoTerrain(Component terrain) {
+		return t("info.terrain", "地形タイプ：%s", terrain);
+	}
+
+	public static MutableComponent terrainUnusable(String id) {
+		return t("terrain_unusable", "地形タイプ %s は使えないため、次の世代は標準の地形で作ります（スーパーフラット・デバッグ・天井のあるものと、無い ID は使えません）。", id);
+	}
+
 	public static MutableComponent infoNextDelete(Component when) {
 		return t("info.next_delete", "次の削除：%s", when);
 	}

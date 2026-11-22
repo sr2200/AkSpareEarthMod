@@ -183,10 +183,12 @@ public final class ResourceWorldManager {
 			state.status = WorldStatus.ACTIVE;  // PENDING_DELETE は予告を最初からやり直す
 			state.setDirty();
 			try {
-				level = factory.create(server, dimension, state.seed, false);
+				// 地形タイプは作ったときのもの（設定を変えても、今の世代はそのまま）
+				TerrainPresets.Resolved terrain = resolveTerrain(state.terrainPreset);
+				level = factory.create(server, dimension, terrain.stem(), state.seed, false);
 				scheduler.onRestored();
-				AKSpareEarth.LOGGER.info("Reopened {} generation {} (seed={})", dimension.key().identifier(),
-						state.generation, state.seed);
+				AKSpareEarth.LOGGER.info("Reopened {} generation {} (seed={}, terrain={})", dimension.key().identifier(),
+						state.generation, state.seed, terrain.id());
 			} catch (Exception e) {
 				AKSpareEarth.LOGGER.error("Failed to reopen {}. Deleting it.", dimension.key().identifier(), e);
 				level = null;
@@ -243,6 +245,7 @@ public final class ResourceWorldManager {
 		}
 		SpareEarthConfig config = ConfigManager.get();
 		long seed = state.nextSeed != null ? state.nextSeed : SeedGenerator.next(state.seed);
+		TerrainPresets.Resolved terrain = resolveTerrain(config.terrainPreset);
 		state.nextSeed = null;
 		state.generation++;
 		state.seed = seed;
@@ -251,11 +254,12 @@ public final class ResourceWorldManager {
 		state.spawnPos = null;
 		state.returnPortal = null;
 		state.customName = null;
+		state.terrainPreset = dimension == ResourceDimension.OVERWORLD ? terrain.id().toString() : null;
 		state.status = WorldStatus.ACTIVE;
 		state.setDirty();
 
 		try {
-			level = factory.create(server, dimension, seed, true);
+			level = factory.create(server, dimension, terrain.stem(), seed, true);
 		} catch (RuntimeException e) {
 			state.status = WorldStatus.NONE;
 			state.setDirty();
@@ -263,11 +267,22 @@ public final class ResourceWorldManager {
 		}
 		scheduler.onCreated();
 
-		AKSpareEarth.LOGGER.info("{} generation {} created (seed={})", dimension.key().identifier(), state.generation, seed);
+		AKSpareEarth.LOGGER.info("{} generation {} created (seed={}, terrain={})", dimension.key().identifier(),
+				state.generation, seed, terrain.id());
 		broadcast(config.announceSeed
 				? Messages.createdWithSeed(displayName(), seed)
 				: Messages.created(displayName()));
 		return level;
+	}
+
+	/**
+	 * 地形タイプを決める（詳細設計 4.7）。資源ワールドは preset（null なら標準）、資源ネザーは常に標準のネザー。
+	 */
+	private TerrainPresets.Resolved resolveTerrain(@Nullable String preset) {
+		if (dimension == ResourceDimension.NETHER) {
+			return new TerrainPresets.Resolved(Level.NETHER.identifier(), TerrainPresets.standard(server.registryAccess(), true));
+		}
+		return TerrainPresets.resolve(server.registryAccess(), preset);
 	}
 
 	// ---- 削除（詳細設計 8.1） ----

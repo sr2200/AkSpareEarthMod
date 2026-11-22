@@ -12,6 +12,7 @@ import com.akf.sparearth.player.StayTimer;
 import com.akf.sparearth.text.Messages;
 import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.world.ResourceWorldManager;
+import com.akf.sparearth.world.TerrainPresets;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -20,6 +21,7 @@ import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -147,6 +149,10 @@ public final class SpareEarthCommand {
 			Component status = Messages.infoStatus(state.status.getSerializedName());
 			source.sendSuccess(() -> Messages.infoGeneration(state.generation, status), false);
 			source.sendSuccess(() -> Messages.infoCreatedAt(formatTime(state.createdAt)), false);
+			if (dimension == ResourceDimension.OVERWORLD) {
+				Component terrain = TerrainPresets.displayName(state.terrainPreset);
+				source.sendSuccess(() -> Messages.infoTerrain(terrain), false);
+			}
 			source.sendSuccess(() -> Messages.infoNextDelete(nextDeletion(state, settings)), false);
 			ServerLevel level = manager.level();
 			int count = level != null ? level.players().size() : 0;
@@ -271,9 +277,15 @@ public final class SpareEarthCommand {
 	private static int reload(CommandContext<CommandSourceStack> ctx) {
 		SpareEarthConfig old = ConfigManager.get().copy();
 		boolean ok = ConfigManager.load();
-		ResourceWorldManager.configReloadedAll(ctx.getSource().getServer(), old);
+		MinecraftServer server = ctx.getSource().getServer();
+		ResourceWorldManager.configReloadedAll(server, old);
 		if (ok) {
 			ctx.getSource().sendSuccess(Messages::reloaded, true);
+			String preset = ConfigManager.get().terrainPreset;
+			if (TerrainPresets.check(server.registryAccess(), preset) != null) {
+				// 作るときに標準の地形にする（TerrainPresets.resolve）。先に知らせておく
+				ctx.getSource().sendFailure(Messages.terrainUnusable(preset));
+			}
 			return 1;
 		}
 		ctx.getSource().sendFailure(Messages.reloadFailed());
