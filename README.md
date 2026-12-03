@@ -158,4 +158,4 @@ cd Source/AkSpareEarth
 
 ## ライセンス
 
-未定（公開する前に決める）。
+[GNU Lesser General Public License v2.1](LICENSE)（LGPL-2.1）。

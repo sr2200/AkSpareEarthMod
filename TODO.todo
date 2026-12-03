@@ -5,8 +5,8 @@
     大きさはネザーポータルと同じ範囲で自由。帰還用ポータルを自動で作り、壊せなくする。再入場はポータルのクールダウンで防ぐ（詳細設計書 12.1）
   ✔ 死亡時の落とし物・ON_EMPTY の予告・死亡画面での時間切れ・管理者の除外・出現位置のずらしを決める @spec @done(26-11-14)
     落とし物は守らない。最後の 1 人が出たら予告。死亡画面で時間切れならリスポーン。stayLimitExemptAdmins・spawnSpreadRadius を追加（基本設計 4.1・7.1・8.5・8.6）
-  ☐ ライセンスを決める @spec
-    fabric.mod.json と LICENSE はテンプレートの CC0-1.0 のまま。公開する前に決める
+  ✔ ライセンスを決める @spec @done(26-12-03)
+    リポジトリ直下の LICENSE（LGPL-2.1）。fabric.mod.json は LGPL-2.1-only、Source/AkSpareEarth/LICENSE も同じ内容にした
   ✔ プレイヤーを使うテストを自動化するか決める @test @done(26-11-14)
     クライアント GameTest で自動化した（./gradlew runClientGameTest、詳細設計書 15章）
 
@@ -26,8 +26,8 @@
     左右が古代の残骸、色は #E0522C。設定は nether で始まる 12 項目（基本設計 9.2）。共通にした項目（クールダウン・権限など）で困らないか
   ☐ 地形タイプの残りを手で確かめる @test
     自動テストで T82〜T84 は確認済み。T85（開き直しても地形タイプが変わらない）・D71・D72（データパックのプリセット）、設定画面の terrainPreset は未確認
-  ☐ 自動テストを GitHub Actions で動かすか決める @test
-    画面が要るので、Linux では xvfb などの仮想画面を使う。1 回 5 分ほどかかる
+  ✔ 自動テストを GitHub Actions で動かすか決める @test @done(26-12-03)
+    今のところ動かさない（手元で ./gradlew runClientGameTest）
 
 将来の拡張:
   ☐ 多言語対応（言語ファイル ja_jp.json / en_us.json を足す） @later

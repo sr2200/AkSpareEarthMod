@@ -82,4 +82,4 @@ cd Source/AkSpareEarth
 ## 注意
 
 - パッケージ名は `com.akf.sparearth`、`gradle.properties` の `group` も `com.akf.sparearth`。
-- `fabric.mod.json` の `license` はテンプレートの `CC0-1.0` のまま（`Source/AkSpareEarth/LICENSE` も同じ）。公開する前に決める。
+- ライセンスは LGPL-2.1（リポジトリ直下の `LICENSE`）。`fabric.mod.json` の `license` は `LGPL-2.1-only`。jar に入るのは `Source/AkSpareEarth/LICENSE`（直下の `LICENSE` と同じ内容にしておく）。
