@@ -42,10 +42,14 @@ public final class ConfigManager {
 	 * @return 読み込めたら true。ファイルが壊れていてデフォルト値を使った場合は false
 	 */
 	public static synchronized boolean load() {
-		Path path = path();
+		return load(path());
+	}
+
+	/** load() の読み込み先を指定する版（単体テスト用）。 */
+	static synchronized boolean load(Path path) {
 		if (!Files.exists(path)) {
 			current = new SpareEarthConfig();
-			save(current);
+			save(current, path);
 			AKSpareEarth.LOGGER.info("Created default config: {}", path);
 			return true;
 		}
@@ -90,7 +94,7 @@ public final class ConfigManager {
 		validate(loaded);
 		current = loaded;
 		if (rewrite) {
-			save(loaded);
+			save(loaded, path);
 		}
 		return true;
 	}
@@ -100,11 +104,10 @@ public final class ConfigManager {
 		SpareEarthConfig copy = config.copy();
 		validate(copy);
 		current = copy;
-		save(copy);
+		save(copy, path());
 	}
 
-	private static void save(SpareEarthConfig config) {
-		Path path = path();
+	private static void save(SpareEarthConfig config, Path path) {
 		try {
 			Files.createDirectories(path.getParent());
 			try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {

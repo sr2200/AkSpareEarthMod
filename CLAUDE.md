@@ -19,6 +19,7 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 - 開発用サーバー（プレイヤー無し）で、生成・シード値の差し替え・`reset <seed>`・削除・停止時の削除・起動時の片付けは確認済み。プレイヤーを使うテストは、クライアント GameTest で入退場・ワールドを閉じたときの強制転送・`ON_EMPTY` の予告・ポータル（入場・帰還・壊せない）・滞在時間・死亡画面での時間切れ・管理者の除外・出現位置のずらしを確認済み（詳細設計書 15.3）。**2 人以上・専用サーバー・見た目・設定画面・睡眠はまだ確認していない**（TODO.todo の「確認待ち」）。
 - 開発用サーバーの試験：`run/config/ak_spare_earth.json` を `MANUAL` + `regenerateImmediately: true` にし、コマンドを標準入力から流す（`sh commands.sh | ./gradlew runServer`）。専用サーバーは誰もいないと 60 秒で tick を止めるので注意。
 - コンパイルだけ確かめるときは `./gradlew compileJava compileClientJava compileGametestJava` を使う（`build` はバージョンを上げてしまう）。
+- 単体テスト：`./gradlew test`（`src/test/`、JUnit + fabric-loader-junit。詳細設計書 15.5）。数秒で終わり、GitHub Actions でも動く。ブロック・レジストリを使うテストは `TestBootstrap.init()` を先に呼ぶ。`LanguageFileTest` が言語ファイルとコードの日本語のずれを見つける。
 - 自動テスト：`./gradlew runClientGameTest`（詳細設計書 15章）。開発用クライアントが画面付きで起動し、`src/gametest/` のテストを順に動かす。5 分ほどかかり、待ち時間が長くて画面が止まって見えるので、バックグラウンドで動かしてログを見る。失敗するとタスクが FAILED になり、ログに `AssertionError` が出る。テストは日本語の文で確かめるので、`TestSupport.listenMessages(ctx)` で最初にクライアントの言語を `ja_jp` にする。テストを書くときの注意：世代番号は作るときに 1 増やすので最初の世代は 1。サーバーのコンソールから座標付きの `tp` をすると現世へ移るので、資源ワールドの中は `execute in ak_spare_earth:resource run tp ...`。次元を移った直後はクライアントの読み込みが終わるまで無敵。チャットはサーバーで確かめた直後にはまだ届いていないので待つ。画面は `mc.gui.screen()`。ソロプレイには `save-all` が無いので、保存は `server.saveEverything(true, true, true)`（書き込みは別スレッドなので、ファイルができるまで待つ）。開発環境では Mod の初期化の順番が毎回変わる。
 
 ## ディレクトリ構成
@@ -27,7 +28,7 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 | --- | --- |
 | [Docs/設計書.md](Docs/設計書.md) | 基本設計（要件 R1〜R8、仕様、設定項目、コマンド、テスト T1〜） |
 | [Docs/詳細設計書.md](Docs/詳細設計書.md) | 詳細設計（クラス構成、使う API、処理の流れ、Mixin、テスト D1〜）。13章に基本設計からの変更点 |
-| `Source/AkSpareEarth/` | Gradle プロジェクト（Fabric Loom、`splitEnvironmentSourceSets` で main / client を分離。`src/gametest/` はクライアント GameTest） |
+| `Source/AkSpareEarth/` | Gradle プロジェクト（Fabric Loom、`splitEnvironmentSourceSets` で main / client を分離。`src/gametest/` はクライアント GameTest、`src/test/` は単体テスト） |
 
 ## 設計書を編集するとき
 

@@ -6,13 +6,15 @@ import net.minecraft.resources.Identifier;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 
 /**
  * 設定値（基本設計 9.2）。フィールド名がそのまま JSON のキーになる。
  * 値の範囲は詳細設計 11.2。
  */
 public final class SpareEarthConfig {
-	public static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
+	/** 00:00〜23:59。STRICT にして 24:00 を認めない。 */
+	public static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
 	public DeletionTiming deletionTiming = DeletionTiming.ON_EMPTY;
 	public int emptyGraceSeconds = 60;
@@ -116,11 +118,13 @@ public final class SpareEarthConfig {
 		if (s.length() != 7 || s.charAt(0) != '#') {
 			return -1;
 		}
-		try {
-			return Integer.parseInt(s.substring(1), 16);
-		} catch (NumberFormatException e) {
-			return -1;
+		// Integer.parseInt は先頭の + / - を通すので、16 進の数字だけか先に確かめる
+		for (int i = 1; i < s.length(); i++) {
+			if (Character.digit(s.charAt(i), 16) < 0) {
+				return -1;
+			}
 		}
+		return Integer.parseInt(s.substring(1), 16);
 	}
 
 	/** 0xRRGGBB を #RRGGBB にする。 */

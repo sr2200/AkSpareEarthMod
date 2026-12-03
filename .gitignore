@@ -25,6 +25,8 @@ classes/
 
 # ---- Fabric（runClient / runServer の実行ディレクトリ）----
 run/
+# 単体テスト（fabric-loader-junit）がプロジェクトのフォルダに作るログ
+Source/AkSpareEarth/logs/
 
 # ---- IDE ----
 .idea/

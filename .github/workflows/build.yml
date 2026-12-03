@@ -1,6 +1,7 @@
 # push とプルリクエストのたびにビルドする。
 # Gradle プロジェクトは Source/AkSpareEarth/ にあるので、そこで動かす。
-# `build` はバージョンを上げる（build.gradle）ので、CI では `assemble` を使う。
+# `build` はバージョンを上げる（build.gradle）ので、CI では `assemble` と `test`（単体テスト）を使う。
+# クライアント GameTest（runClientGameTest）は画面が要るので CI では動かさない。
 
 name: build
 on: [pull_request, push]
@@ -26,6 +27,8 @@ jobs:
         run: chmod +x ./gradlew
       - name: build
         run: ./gradlew assemble
+      - name: unit test
+        run: ./gradlew test
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:

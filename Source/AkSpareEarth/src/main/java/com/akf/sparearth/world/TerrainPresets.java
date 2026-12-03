@@ -2,7 +2,7 @@ package com.akf.sparearth.world;
 
 import com.akf.sparearth.AKSpareEarth;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -44,7 +44,7 @@ public final class TerrainPresets {
 	 * 資源ワールドの地形タイプを決める。使えない ID（無い・スーパーフラット・デバッグ・天井がある）なら、
 	 * ログに警告を出して標準の地形にする。
 	 */
-	public static Resolved resolve(RegistryAccess registries, @Nullable String requested) {
+	public static Resolved resolve(HolderLookup.Provider registries, @Nullable String requested) {
 		Identifier id = requested != null ? Identifier.tryParse(requested.trim()) : null;
 		if (id != null) {
 			Optional<LevelStem> stem = overworldOf(registries, id);
@@ -65,7 +65,7 @@ public final class TerrainPresets {
 	}
 
 	/** 使えない理由（ログ用の英語）。使えれば null。設定を読み直したときの確認にも使う。 */
-	public static @Nullable String check(RegistryAccess registries, String requested) {
+	public static @Nullable String check(HolderLookup.Provider registries, String requested) {
 		Identifier id = Identifier.tryParse(requested.trim());
 		if (id == null) {
 			return "not a valid ID";
@@ -73,7 +73,7 @@ public final class TerrainPresets {
 		return problem(id, overworldOf(registries, id));
 	}
 
-	private static Optional<LevelStem> overworldOf(RegistryAccess registries, Identifier id) {
+	private static Optional<LevelStem> overworldOf(HolderLookup.Provider registries, Identifier id) {
 		return registries.lookupOrThrow(Registries.WORLD_PRESET)
 				.get(ResourceKey.create(Registries.WORLD_PRESET, id))
 				.flatMap(holder -> holder.value().overworld());
@@ -97,7 +97,7 @@ public final class TerrainPresets {
 	}
 
 	/** 標準のオーバーワールド・ネザー（現世の地形設定は使わない）。 */
-	public static LevelStem standard(RegistryAccess registries, boolean nether) {
+	public static LevelStem standard(HolderLookup.Provider registries, boolean nether) {
 		Holder<DimensionType> type = registries.lookupOrThrow(Registries.DIMENSION_TYPE)
 				.getOrThrow(nether ? BuiltinDimensionTypes.NETHER : BuiltinDimensionTypes.OVERWORLD);
 		Holder<NoiseGeneratorSettings> noise = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
@@ -113,7 +113,7 @@ public final class TerrainPresets {
 	 * ディメンションタイプはバニラのエンドのものなので、エンダードラゴンの戦いを持つ設定になっているが、
 	 * 資源エンドでは ServerLevelMixin で戦いを作らない。
 	 */
-	public static LevelStem end(RegistryAccess registries) {
+	public static LevelStem end(HolderLookup.Provider registries) {
 		Holder<DimensionType> type = registries.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.END);
 		Holder<NoiseGeneratorSettings> noise = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
 				.getOrThrow(NoiseGeneratorSettings.END);

@@ -105,6 +105,15 @@ dependencies {
 	compileOnly "maven.modrinth:journeymap:${project.journeymap_version}"
 	compileOnly "info.journeymap:journeymap-api-fabric:${project.journeymap_api_version}"  // 本体に jar-in-jar で入っているが、コンパイル時には見えないため
 	localRuntime "maven.modrinth:journeymap:${project.journeymap_version}"
+
+	// 単体テスト（詳細設計 15.5）。Fabric Loader の上で JUnit を動かすので、Minecraft のクラスと Mixin も使える。
+	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+}
+
+// ---- 単体テスト ----
+// ./gradlew test で src/test のテストを動かす（画面は要らない）。build / check からも動く。
+test {
+	useJUnitPlatform()
 }
 
 processResources {
