@@ -7,13 +7,15 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * 本 Mod の使い捨ての次元の種類（詳細設計 2.3）。
- * 資源ワールドと資源ネザーは、世代・シード値・削除をそれぞれ別に管理する（ResourceWorldManager が 1 つずつ）。
+ * 資源ワールド・資源ネザー・資源エンドは、世代・シード値・削除をそれぞれ別に管理する（ResourceWorldManager が 1 つずつ）。
  */
 public enum ResourceDimension {
 	/** 資源ワールド（標準のオーバーワールドの地形）。 */
 	OVERWORLD(ModConstants.RESOURCE_LEVEL, "state", ""),
 	/** 資源ネザー（標準のネザーの地形）。 */
-	NETHER(ModConstants.RESOURCE_NETHER, "nether_state", "nether");
+	NETHER(ModConstants.RESOURCE_NETHER, "nether_state", "nether"),
+	/** 資源エンド（標準のエンドの地形。エンダードラゴンはいない）。 */
+	END(ModConstants.RESOURCE_END, "end_state", "end");
 
 	private final ResourceKey<Level> key;
 	private final String stateId;

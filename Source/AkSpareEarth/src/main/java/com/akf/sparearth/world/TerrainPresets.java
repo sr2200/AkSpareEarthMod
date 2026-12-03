@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
+import net.minecraft.world.level.biome.TheEndBiomeSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -105,6 +106,19 @@ public final class TerrainPresets {
 				.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
 				.getOrThrow(nether ? MultiNoiseBiomeSourceParameterLists.NETHER : MultiNoiseBiomeSourceParameterLists.OVERWORLD);
 		return new LevelStem(type, new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(params), noise));
+	}
+
+	/**
+	 * 標準のエンド（資源エンド。詳細設計 4.7）。地形生成はバニラのエンドと同じ（中央の島・外側の島・エンドシティ）。
+	 * ディメンションタイプはバニラのエンドのものなので、エンダードラゴンの戦いを持つ設定になっているが、
+	 * 資源エンドでは ServerLevelMixin で戦いを作らない。
+	 */
+	public static LevelStem end(RegistryAccess registries) {
+		Holder<DimensionType> type = registries.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.END);
+		Holder<NoiseGeneratorSettings> noise = registries.lookupOrThrow(Registries.NOISE_SETTINGS)
+				.getOrThrow(NoiseGeneratorSettings.END);
+		return new LevelStem(type, new NoiseBasedChunkGenerator(
+				TheEndBiomeSource.create(registries.lookupOrThrow(Registries.BIOME)), noise));
 	}
 
 	/**

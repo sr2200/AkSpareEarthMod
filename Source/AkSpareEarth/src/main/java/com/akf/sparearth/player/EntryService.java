@@ -8,6 +8,7 @@ import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.data.WorldStatus;
 import com.akf.sparearth.portal.ReturnPortal;
 import com.akf.sparearth.text.Messages;
+import com.akf.sparearth.world.EndSpawnFinder;
 import com.akf.sparearth.world.NetherSpawnFinder;
 import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.world.ResourceWorldManager;
@@ -16,6 +17,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.PlayerSpawnFinder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
@@ -41,6 +43,18 @@ public final class EntryService {
 	private static final int NETHER_SEARCH_RADIUS = 48;
 	/** 資源ネザーで、ずらした点のまわりを探す半径。 */
 	private static final int NETHER_SPREAD_SEARCH_RADIUS = 16;
+	/**
+	 * 資源エンドで、決まった出現位置を探す場所（外側の島。基本設計 4.4）。順に試し、最初に見つかった所にする。
+	 * 中央の島から外側の島へ渡るエンドゲートウェイは無い（ドラゴンがいない）ので、外側の島に出す。
+	 */
+	private static final BlockPos[] END_SPAWN_CANDIDATES = {
+			new BlockPos(1200, 64, 0), new BlockPos(0, 64, 1200), new BlockPos(-1200, 64, 0), new BlockPos(0, 64, -1200),
+			new BlockPos(1600, 64, 0), new BlockPos(0, 64, 1600), new BlockPos(-1600, 64, 0), new BlockPos(0, 64, -1600),
+	};
+	/** 資源エンドで、候補ごとに探す半径。 */
+	private static final int END_SEARCH_RADIUS = 64;
+	/** 資源エンドで、ずらした点のまわりを探す半径（島がまばらなので資源ネザーより広くする）。 */
+	private static final int END_SPREAD_SEARCH_RADIUS = 32;
 	/** 出現位置をずらすとき、ワールドボーダーから離す距離。 */
 	private static final double SPREAD_BORDER_MARGIN = 32;
 
@@ -138,9 +152,12 @@ public final class EntryService {
 		double margin = SPREAD_BORDER_MARGIN;
 		double x = Math.clamp(base.x + Math.cos(angle) * distance, border.getMinX() + margin, border.getMaxX() - margin);
 		double z = Math.clamp(base.z + Math.sin(angle) * distance, border.getMinZ() + margin, border.getMaxZ() - margin);
-		if (manager.dimension() == ResourceDimension.NETHER) {
+		if (manager.dimension() != ResourceDimension.OVERWORLD) {
 			BlockPos target = BlockPos.containing(x, base.y, z);
-			return NetherSpawnFinder.find(level, target, NETHER_SPREAD_SEARCH_RADIUS)
+			CompletableFuture<Vec3> search = manager.dimension() == ResourceDimension.NETHER
+					? NetherSpawnFinder.find(level, target, NETHER_SPREAD_SEARCH_RADIUS)
+					: EndSpawnFinder.find(level, target, END_SPREAD_SEARCH_RADIUS);
+			return search
 					.thenApply(found -> found != null ? found : base)
 					.exceptionally(e -> {
 						AKSpareEarth.LOGGER.warn("Could not find a spread spawn position near {}: {}", target, e.toString());
@@ -171,11 +188,33 @@ public final class EntryService {
 						return fallback;
 					});
 		}
+		if (manager.dimension() == ResourceDimension.END) {
+			// 奈落の上に出さないように、外側の島の上を探す（詳細設計 6.2.2）
+			BlockPos first = END_SPAWN_CANDIDATES[0];
+			Vec3 fallback = Vec3.atBottomCenterOf(first);
+			return findEndSpawn(level, 0, fallback)
+					.exceptionally(e -> {
+						AKSpareEarth.LOGGER.warn("Could not find a spawn position in the resource end: {}", e.toString());
+						return fallback;
+					});
+		}
 		return PlayerSpawnFinder.findSpawn(level, new BlockPos(0, level.getSeaLevel(), 0))
 				.exceptionally(e -> {
 					AKSpareEarth.LOGGER.warn("Could not find a spawn position in the resource world: {}", e.toString());
 					return new Vec3(0.5, FALLBACK_Y, 0.5);
 				});
+	}
+
+	/** 資源エンドの候補を index から順に試す。どこにも島が無ければ fallback（足場を置く）。 */
+	private CompletableFuture<Vec3> findEndSpawn(ServerLevel level, int index, Vec3 fallback) {
+		if (index >= END_SPAWN_CANDIDATES.length) {
+			AKSpareEarth.LOGGER.warn("No island found for the resource end spawn. Placing a platform at {}", fallback);
+			return CompletableFuture.completedFuture(fallback);
+		}
+		return EndSpawnFinder.find(level, END_SPAWN_CANDIDATES[index], END_SEARCH_RADIUS)
+				.thenCompose(found -> found != null
+						? CompletableFuture.completedFuture(found)
+						: findEndSpawn(level, index + 1, fallback));
 	}
 
 	/** サーバースレッド（tick の外）で、入場地点を記録して転送する。 */
@@ -232,8 +271,9 @@ public final class EntryService {
 		}
 	}
 
-	/** 足元が空気・液体なら、3×3 の石の足場を置く（基本設計 4.1 の 3）。 */
+	/** 足元が空気・液体なら、3×3 の石（資源エンドはエンドストーン）の足場を置く（基本設計 4.1 の 3）。 */
 	private static void ensureFooting(ServerLevel level, Vec3 pos) {
+		Block footing = ReturnPortal.footingFor(level);
 		BlockPos feet = BlockPos.containing(pos);
 		BlockPos below = feet.below();
 		BlockState ground = level.getBlockState(below);
@@ -242,7 +282,7 @@ public final class EntryService {
 		}
 		for (int dx = -1; dx <= 1; dx++) {
 			for (int dz = -1; dz <= 1; dz++) {
-				level.setBlockAndUpdate(below.offset(dx, 0, dz), Blocks.STONE.defaultBlockState());
+				level.setBlockAndUpdate(below.offset(dx, 0, dz), footing.defaultBlockState());
 				level.setBlockAndUpdate(feet.offset(dx, 0, dz), Blocks.AIR.defaultBlockState());
 				level.setBlockAndUpdate(feet.offset(dx, 1, dz), Blocks.AIR.defaultBlockState());
 			}

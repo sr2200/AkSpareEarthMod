@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * 入場用ポータルの枠の判定（詳細設計 12.1）。サーバーとクライアントの両方で使う。
  * 上辺・下辺がすべてネザライトブロックで、左辺・右辺がすべてダイヤブロックなら資源ワールド行き、
- * すべて古代の残骸なら資源ネザー行き。四隅は見ない。
+ * すべて古代の残骸なら資源ネザー行き、すべて紫珀ブロックなら資源エンド行き。四隅は見ない。
  */
 public final class PortalFrame {
 	/** 上辺・下辺の素材（どちらの入場用ポータルも同じ）。 */
@@ -24,6 +24,8 @@ public final class PortalFrame {
 	public static final Block SIDE_OVERWORLD = Blocks.DIAMOND_BLOCK;
 	/** 資源ネザー行きの左辺・右辺。 */
 	public static final Block SIDE_NETHER = Blocks.ANCIENT_DEBRIS;
+	/** 資源エンド行きの左辺・右辺。 */
+	public static final Block SIDE_END = Blocks.PURPUR_BLOCK;
 
 	/** 枠の種類。 */
 	public enum Kind {
@@ -33,6 +35,8 @@ public final class PortalFrame {
 		SPARE(ResourceDimension.OVERWORLD),
 		/** 資源ネザーの入場用ポータル（左右が古代の残骸） */
 		SPARE_NETHER(ResourceDimension.NETHER),
+		/** 資源エンドの入場用ポータル（左右が紫珀ブロック）。エンドでだけ作れる */
+		SPARE_END(ResourceDimension.END),
 		/** 本 Mod の素材と他の素材が混ざっている、または配置が違う */
 		MIXED(null);
 
@@ -42,7 +46,7 @@ public final class PortalFrame {
 			this.target = target;
 		}
 
-		/** 本 Mod の入場用ポータル（資源ワールド行き・資源ネザー行き）か。 */
+		/** 本 Mod の入場用ポータル（資源ワールド行き・資源ネザー行き・資源エンド行き）か。 */
 		public boolean isSpare() {
 			return target != null;
 		}
@@ -57,12 +61,16 @@ public final class PortalFrame {
 	}
 
 	private static boolean isSpareMaterial(BlockState state) {
-		return state.is(TOP_BOTTOM) || state.is(SIDE_OVERWORLD) || state.is(SIDE_NETHER);
+		return state.is(TOP_BOTTOM) || state.is(SIDE_OVERWORLD) || state.is(SIDE_NETHER) || state.is(SIDE_END);
 	}
 
 	/** その次元へ行く入場用ポータル（帰還用ポータルも同じ）の左辺・右辺の素材。 */
 	public static Block sideFor(ResourceDimension dimension) {
-		return dimension == ResourceDimension.NETHER ? SIDE_NETHER : SIDE_OVERWORLD;
+		return switch (dimension) {
+			case OVERWORLD -> SIDE_OVERWORLD;
+			case NETHER -> SIDE_NETHER;
+			case END -> SIDE_END;
+		};
 	}
 
 	/** 形から枠の種類を調べる。 */
@@ -79,6 +87,7 @@ public final class PortalFrame {
 		boolean topBottom = true;   // 上辺・下辺がすべてネザライトブロックか
 		boolean sidesOverworld = true;  // 左辺・右辺がすべてダイヤブロックか
 		boolean sidesNether = true;     // 左辺・右辺がすべて古代の残骸か
+		boolean sidesEnd = true;        // 左辺・右辺がすべて紫珀ブロックか
 		boolean anySpare = false;   // 本 Mod の素材を 1 つでも使っているか
 
 		BlockPos bottomRow = bottomLeft.below();
@@ -96,6 +105,7 @@ public final class PortalFrame {
 			BlockState rightSide = level.getBlockState(rightColumn.above(j));
 			sidesOverworld &= left.is(SIDE_OVERWORLD) && rightSide.is(SIDE_OVERWORLD);
 			sidesNether &= left.is(SIDE_NETHER) && rightSide.is(SIDE_NETHER);
+			sidesEnd &= left.is(SIDE_END) && rightSide.is(SIDE_END);
 			anySpare |= isSpareMaterial(left) || isSpareMaterial(rightSide);
 		}
 
@@ -104,6 +114,9 @@ public final class PortalFrame {
 		}
 		if (topBottom && sidesNether) {
 			return Kind.SPARE_NETHER;
+		}
+		if (topBottom && sidesEnd) {
+			return Kind.SPARE_END;
 		}
 		return anySpare ? Kind.MIXED : Kind.VANILLA;
 	}

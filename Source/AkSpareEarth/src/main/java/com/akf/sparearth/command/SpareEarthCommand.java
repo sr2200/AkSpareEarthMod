@@ -31,11 +31,10 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * /akspareearth コマンド（基本設計 10章）。本 Mod のコマンドは ak で始め、別名は付けない。
- * 資源ネザーを対象にするときは、サブコマンドのあとに nether を付ける（enter nether・reset nether など）。
+ * 資源ネザー・資源エンドを対象にするときは、サブコマンドのあとに nether・end を付ける（enter nether・reset end など）。
  */
 public final class SpareEarthCommand {
 	public static final String ROOT = "akspareearth";
-	private static final String NETHER = ResourceDimension.NETHER.commandName();
 	private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
 	private SpareEarthCommand() {
@@ -46,17 +45,21 @@ public final class SpareEarthCommand {
 				.then(Commands.literal("enter")
 						.requires(s -> SpareEarthPermissions.canEnter(s, ConfigManager.get().enterPermissionLevel))
 						.executes(ctx -> enter(ctx, ResourceDimension.OVERWORLD))
-						.then(Commands.literal(NETHER)
-								.executes(ctx -> enter(ctx, ResourceDimension.NETHER))))
+						.then(Commands.literal(ResourceDimension.NETHER.commandName())
+								.executes(ctx -> enter(ctx, ResourceDimension.NETHER)))
+						.then(Commands.literal(ResourceDimension.END.commandName())
+								.executes(ctx -> enter(ctx, ResourceDimension.END))))
 				.then(Commands.literal("leave")
 						.executes(SpareEarthCommand::leave))
 				.then(Commands.literal("info")
 						.executes(ctx -> info(ctx, null))
-						.then(Commands.literal(NETHER)
-								.executes(ctx -> info(ctx, ResourceDimension.NETHER))))
-				.then(withNether(Commands.literal("reset").requires(SpareEarthPermissions::isAdmin),
+						.then(Commands.literal(ResourceDimension.NETHER.commandName())
+								.executes(ctx -> info(ctx, ResourceDimension.NETHER)))
+						.then(Commands.literal(ResourceDimension.END.commandName())
+								.executes(ctx -> info(ctx, ResourceDimension.END))))
+				.then(withDimensions(Commands.literal("reset").requires(SpareEarthPermissions::isAdmin),
 						SpareEarthCommand::resetNode))
-				.then(withNether(Commands.literal("name").requires(SpareEarthPermissions::isAdmin),
+				.then(withDimensions(Commands.literal("name").requires(SpareEarthPermissions::isAdmin),
 						SpareEarthCommand::nameNode))
 				.then(Commands.literal("reload")
 						.requires(SpareEarthPermissions::isAdmin)
@@ -67,14 +70,22 @@ public final class SpareEarthCommand {
 		void build(LiteralArgumentBuilder<CommandSourceStack> node, ResourceDimension dimension);
 	}
 
-	/** 同じ形の引数を、資源ワールド用（そのまま）と資源ネザー用（nether のあと）に付ける。 */
-	private static LiteralArgumentBuilder<CommandSourceStack> withNether(LiteralArgumentBuilder<CommandSourceStack> node,
-																		 NodeBuilder builder) {
-		builder.build(node, ResourceDimension.OVERWORLD);
-		LiteralArgumentBuilder<CommandSourceStack> nether = Commands.literal(NETHER);
-		builder.build(nether, ResourceDimension.NETHER);
-		// nether は引数（シード値・名前）より先に調べられる（Brigadier は一致する固定の言葉を優先する）
-		return node.then(nether);
+	/**
+	 * 同じ形の引数を、資源ワールド用（そのまま）と、資源ネザー・資源エンド用（nether・end のあと）に付ける。
+	 * nether・end は引数（シード値・名前）より先に調べられる（Brigadier は一致する固定の言葉を優先する）。
+	 */
+	private static LiteralArgumentBuilder<CommandSourceStack> withDimensions(LiteralArgumentBuilder<CommandSourceStack> node,
+																			 NodeBuilder builder) {
+		for (ResourceDimension d : ResourceDimension.values()) {
+			if (d == ResourceDimension.OVERWORLD) {
+				builder.build(node, d);
+				continue;
+			}
+			LiteralArgumentBuilder<CommandSourceStack> sub = Commands.literal(d.commandName());
+			builder.build(sub, d);
+			node.then(sub);
+		}
+		return node;
 	}
 
 	private static void resetNode(LiteralArgumentBuilder<CommandSourceStack> node, ResourceDimension d) {
@@ -121,7 +132,7 @@ public final class SpareEarthCommand {
 	}
 
 	/**
-	 * @param requested 指定された次元。null なら、資源ネザーの中で実行したときは資源ネザー、それ以外は資源ワールド
+	 * @param requested 指定された次元。null なら、資源ネザー・資源エンドの中で実行したときはその次元、それ以外は資源ワールド
 	 */
 	private static int info(CommandContext<CommandSourceStack> ctx, ResourceDimension requested) {
 		CommandSourceStack source = ctx.getSource();
@@ -247,7 +258,7 @@ public final class SpareEarthCommand {
 		return 1;
 	}
 
-	/** 今の世代に名前を付ける。name が null なら設定の書式（worldName・netherWorldName）に戻す（基本設計 10章）。 */
+	/** 今の世代に名前を付ける。name が null なら設定の書式（worldName・netherWorldName・endWorldName）に戻す（基本設計 10章）。 */
 	private static int rename(CommandContext<CommandSourceStack> ctx, ResourceDimension dimension, String name) {
 		CommandSourceStack source = ctx.getSource();
 		ResourceWorldManager manager = manager(source, dimension);

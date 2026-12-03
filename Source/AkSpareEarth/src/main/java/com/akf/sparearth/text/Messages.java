@@ -10,8 +10,9 @@ import net.minecraft.network.chat.MutableComponent;
 
 /**
  * メッセージの組み立て（詳細設計 12.2）。
- * 初版は日本語だけ。翻訳キーと日本語の文（フォールバック）の組で作り、言語ファイルは作らない。
- * 多言語にするときは言語ファイルを足すだけでよい。
+ * 翻訳キーと日本語の文（フォールバック）の組で作る。訳は言語ファイル（assets/ak_spare_earth/lang/ja_jp.json・en_us.json）。
+ * 本 Mod を入れていないクライアント（専用サーバーにつないだバニラのクライアント）には言語ファイルが無いので、日本語の文が出る。
+ * 文言を変えたり足したりしたら、両方の言語ファイルも直す。
  * 資源ワールド・資源ネザーを指す所は、引数 name（今の世代の名前。ResourceWorldManager.displayName）を %s で埋め込む
  * （基本設計 9.5）。
  */
@@ -23,11 +24,12 @@ public final class Messages {
 		return Component.translatableWithFallback("message." + ModConstants.MOD_ID + "." + name, japanese, args);
 	}
 
-	/** 名前の付いた世代が無いときの呼び名（「資源ワールド」「資源ネザー」）。 */
+	/** 名前の付いた世代が無いときの呼び名（「資源ワールド」「資源ネザー」「資源エンド」）。 */
 	public static MutableComponent genericWorldName(ResourceDimension dimension) {
 		return switch (dimension) {
 			case OVERWORLD -> t("world_name.generic", "資源ワールド");
 			case NETHER -> t("world_name.generic_nether", "資源ネザー");
+			case END -> t("world_name.generic_end", "資源エンド");
 		};
 	}
 
@@ -135,7 +137,7 @@ public final class Messages {
 		return t("stay_bar", "%s 残り %s", name, remaining);
 	}
 
-	public static MutableComponent stayWarning(Component name, String remaining) {
+	public static MutableComponent stayWarning(Component name, Component remaining) {
 		return t("stay_warning", "%sの滞在時間は、あと %s です。", name, remaining).withStyle(ChatFormatting.YELLOW);
 	}
 
@@ -166,12 +168,12 @@ public final class Messages {
 	}
 
 	/** ON_EMPTY で最後の 1 人が出たとき（基本設計 7.1）。 */
-	public static MutableComponent emptyWarning(Component name, String remaining) {
+	public static MutableComponent emptyWarning(Component name, Component remaining) {
 		return t("empty_warning", "%1$sに誰もいなくなりました。%2$s 以内に誰も入らなければ、%1$sを削除します（落ちているアイテムも消えます）。", name, remaining)
 				.withStyle(ChatFormatting.GOLD);
 	}
 
-	public static MutableComponent deleteWarning(Component name, String remaining) {
+	public static MutableComponent deleteWarning(Component name, Component remaining) {
 		return t("delete_warning", "%sは %s 後に作り直されます。中にいる人は戻されます。", name, remaining).withStyle(ChatFormatting.GOLD);
 	}
 
@@ -307,11 +309,11 @@ public final class Messages {
 		return h > 0 ? String.format("%d:%02d:%02d", h, m, sec) : String.format("%02d:%02d", m, sec);
 	}
 
-	/** 予告用に「5 分」「30 秒」のような文にする。 */
-	public static String formatWarning(long seconds) {
+	/** 予告用に「5 分」「30 秒」のような文にする（言語ごとに訳す）。 */
+	public static MutableComponent formatWarning(long seconds) {
 		if (seconds >= 60 && seconds % 60 == 0) {
-			return (seconds / 60) + " 分";
+			return t("duration.minutes", "%s 分", seconds / 60);
 		}
-		return seconds + " 秒";
+		return t("duration.seconds", "%s 秒", seconds);
 	}
 }

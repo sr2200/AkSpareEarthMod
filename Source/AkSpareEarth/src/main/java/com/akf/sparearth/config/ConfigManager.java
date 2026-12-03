@@ -156,6 +156,22 @@ public final class ConfigManager {
 		c.netherStayLimitMinutes = range("netherStayLimitMinutes", c.netherStayLimitMinutes, 0, 1440, d.netherStayLimitMinutes);
 		c.netherWorldName = name("netherWorldName", c.netherWorldName, d.netherWorldName);
 		c.netherPortalColor = color("netherPortalColor", c.netherPortalColor, d.netherPortalColor);
+
+		// 資源エンド（範囲は資源ワールドの同じ項目と同じ。ワールドボーダーだけ、出現位置の外側の島が入るように下限を上げる）
+		if (c.endDeletionTiming == null) {
+			warn("endDeletionTiming", null);
+			c.endDeletionTiming = d.endDeletionTiming;
+		}
+		c.endEmptyGraceSeconds = range("endEmptyGraceSeconds", c.endEmptyGraceSeconds, 0, 3600, d.endEmptyGraceSeconds);
+		c.endIntervalMinutes = range("endIntervalMinutes", c.endIntervalMinutes, 5, 525600, d.endIntervalMinutes);
+		c.endDailyResetTime = time("endDailyResetTime", c.endDailyResetTime, d.endDailyResetTime);
+		c.endWarningSeconds = range("endWarningSeconds", c.endWarningSeconds, 0, 3600, d.endWarningSeconds);
+		c.endWorldBorderDiameter = range("endWorldBorderDiameter", c.endWorldBorderDiameter,
+				SpareEarthConfig.MIN_END_WORLD_BORDER_DIAMETER, 59999968, d.endWorldBorderDiameter);
+		c.endSpawnSpreadRadius = range("endSpawnSpreadRadius", c.endSpawnSpreadRadius, 0, 10000, d.endSpawnSpreadRadius);
+		c.endStayLimitMinutes = range("endStayLimitMinutes", c.endStayLimitMinutes, 0, 1440, d.endStayLimitMinutes);
+		c.endWorldName = name("endWorldName", c.endWorldName, d.endWorldName);
+		c.endPortalColor = color("endPortalColor", c.endPortalColor, d.endPortalColor);
 	}
 
 	private static String time(String key, String value, String def) {

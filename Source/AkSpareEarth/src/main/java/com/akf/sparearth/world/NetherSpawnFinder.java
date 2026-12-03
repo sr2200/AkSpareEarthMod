@@ -89,13 +89,19 @@ public final class NetherSpawnFinder {
 		return null;
 	}
 
-	private static boolean insideBorder(WorldBorder border, int x, int z) {
+	/** 帰還用ポータルの範囲が、ワールドボーダーから十分に離れているか（EndSpawnFinder も使う）。 */
+	static boolean insideBorder(WorldBorder border, int x, int z) {
 		return x + MIN_DX >= border.getMinX() + BORDER_MARGIN && x + MAX_DX <= border.getMaxX() - BORDER_MARGIN
 				&& z + MIN_DZ >= border.getMinZ() + BORDER_MARGIN && z + MAX_DZ <= border.getMaxZ() - BORDER_MARGIN;
 	}
 
-	/** feet を左下にして、帰還用ポータルを置けるか。 */
-	private static boolean fits(ServerLevel level, BlockPos feet) {
+	/** 帰還用ポータルの高さ（足元から上に空いている必要がある段数）。 */
+	static int portalHeight() {
+		return HEIGHT;
+	}
+
+	/** feet を左下にして、帰還用ポータルを置けるか（EndSpawnFinder も使う）。 */
+	static boolean fits(ServerLevel level, BlockPos feet) {
 		// まず足元と、足・頭の位置だけを見る（ほとんどの位置はここで外れる）
 		BlockPos below = feet.below();
 		BlockState ground = level.getBlockState(below);

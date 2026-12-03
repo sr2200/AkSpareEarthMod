@@ -35,7 +35,7 @@ public class NetherGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
-		listenMessages();
+		listenMessages(ctx);
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			TestServerContext server = sp.getServer();
 			sp.getConnection().waitForChunksRender();

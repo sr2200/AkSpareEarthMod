@@ -15,17 +15,17 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 
 ## 現在の状態
 
-- **実装中**。[Docs/設計書.md](Docs/設計書.md) 14章の手順 1〜9・11・12（入場用ポータル・帰還用ポータル・ポータルの色・資源ネザー・地形タイプを含む）と設定画面（Mod Menu 21.0.1・YACL 3.9.7+26.3）のコード（`com.akf.sparearth`）は書いてあり、ビルドは通る。
+- **実装中**。[Docs/設計書.md](Docs/設計書.md) 14章の手順 1〜9・11〜14（入場用ポータル・帰還用ポータル・ポータルの色・資源ネザー・地形タイプ・資源エンド・言語ファイルを含む）と設定画面（Mod Menu 21.0.1・YACL 3.9.7+26.3）のコード（`com.akf.sparearth`）は書いてあり、ビルドは通る。
 - 開発用サーバー（プレイヤー無し）で、生成・シード値の差し替え・`reset <seed>`・削除・停止時の削除・起動時の片付けは確認済み。プレイヤーを使うテストは、クライアント GameTest で入退場・ワールドを閉じたときの強制転送・`ON_EMPTY` の予告・ポータル（入場・帰還・壊せない）・滞在時間・死亡画面での時間切れ・管理者の除外・出現位置のずらしを確認済み（詳細設計書 15.3）。**2 人以上・専用サーバー・見た目・設定画面・睡眠はまだ確認していない**（TODO.todo の「確認待ち」）。
 - 開発用サーバーの試験：`run/config/ak_spare_earth.json` を `MANUAL` + `regenerateImmediately: true` にし、コマンドを標準入力から流す（`sh commands.sh | ./gradlew runServer`）。専用サーバーは誰もいないと 60 秒で tick を止めるので注意。
 - コンパイルだけ確かめるときは `./gradlew compileJava compileClientJava compileGametestJava` を使う（`build` はバージョンを上げてしまう）。
-- 自動テスト：`./gradlew runClientGameTest`（詳細設計書 15章）。開発用クライアントが画面付きで起動し、`src/gametest/` のテストを順に動かす。5 分ほどかかり、待ち時間が長くて画面が止まって見えるので、バックグラウンドで動かしてログを見る。失敗するとタスクが FAILED になり、ログに `AssertionError` が出る。テストを書くときの注意：世代番号は作るときに 1 増やすので最初の世代は 1。サーバーのコンソールから座標付きの `tp` をすると現世へ移るので、資源ワールドの中は `execute in ak_spare_earth:resource run tp ...`。次元を移った直後はクライアントの読み込みが終わるまで無敵。チャットはサーバーで確かめた直後にはまだ届いていないので待つ。画面は `mc.gui.screen()`。ソロプレイには `save-all` が無いので、保存は `server.saveEverything(true, true, true)`（書き込みは別スレッドなので、ファイルができるまで待つ）。開発環境では Mod の初期化の順番が毎回変わる。
+- 自動テスト：`./gradlew runClientGameTest`（詳細設計書 15章）。開発用クライアントが画面付きで起動し、`src/gametest/` のテストを順に動かす。5 分ほどかかり、待ち時間が長くて画面が止まって見えるので、バックグラウンドで動かしてログを見る。失敗するとタスクが FAILED になり、ログに `AssertionError` が出る。テストは日本語の文で確かめるので、`TestSupport.listenMessages(ctx)` で最初にクライアントの言語を `ja_jp` にする。テストを書くときの注意：世代番号は作るときに 1 増やすので最初の世代は 1。サーバーのコンソールから座標付きの `tp` をすると現世へ移るので、資源ワールドの中は `execute in ak_spare_earth:resource run tp ...`。次元を移った直後はクライアントの読み込みが終わるまで無敵。チャットはサーバーで確かめた直後にはまだ届いていないので待つ。画面は `mc.gui.screen()`。ソロプレイには `save-all` が無いので、保存は `server.saveEverything(true, true, true)`（書き込みは別スレッドなので、ファイルができるまで待つ）。開発環境では Mod の初期化の順番が毎回変わる。
 
 ## ディレクトリ構成
 
 | パス | 内容 |
 | --- | --- |
-| [Docs/設計書.md](Docs/設計書.md) | 基本設計（要件 R1〜R5、仕様、設定項目、コマンド、テスト T1〜） |
+| [Docs/設計書.md](Docs/設計書.md) | 基本設計（要件 R1〜R8、仕様、設定項目、コマンド、テスト T1〜） |
 | [Docs/詳細設計書.md](Docs/詳細設計書.md) | 詳細設計（クラス構成、使う API、処理の流れ、Mixin、テスト D1〜）。13章に基本設計からの変更点 |
 | `Source/AkSpareEarth/` | Gradle プロジェクト（Fabric Loom、`splitEnvironmentSourceSets` で main / client を分離。`src/gametest/` はクライアント GameTest） |
 
@@ -48,10 +48,11 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 - コマンドは `/akspareearth`（別名なし）。本 Mod のコマンドは `ak` で始める。
 - 資源ワールドの地形は設定 `terrainPreset`（ワールドプリセットの ID、デフォルト `minecraft:normal`）で選ぶ。現世の地形設定は使い回さない。次の世代から反映し、今の世代の地形タイプは `ResourceWorldState.terrainPreset` に残す。スーパーフラット・デバッグ・天井のあるもの・無い ID は標準の地形にする（`TerrainPresets`、詳細設計書 4.7）。資源ネザーは常に標準のネザー。
 - **資源ネザー**（`ak_spare_earth:resource_nether`、標準のネザーの地形）もある。世代・シード値・削除は資源ワールドとは別に管理する（`ResourceDimension` ごとに `ResourceWorldManager`・`ResourceWorldState`（`nether_state.dat`）を 1 つずつ。詳細設計書 2.3）。設定は `nether` で始まる項目（`DimensionSettings` にまとめる）、コマンドは `enter nether` などサブコマンドのあとに `nether`。入場用ポータルは左右を古代の残骸にした枠。出現位置は `NetherSpawnFinder` で探す（`PlayerSpawnFinder` は天井のある次元で使えない）。資源ネザーの中へのコンソールからの `tp` は `execute in ak_spare_earth:resource_nether run tp ...`。
+- **資源エンド**（`ak_spare_earth:resource_end`、標準のエンドの地形）もある。管理のしかたは資源ネザーと同じ（`end_state.dat`、設定は `end` で始まる項目、コマンドは `enter end` など）。入場用ポータルは左右を紫珀ブロックにした枠で、**現世のエンドでだけ**作れる（`BaseFireBlockMixin` でエンドでも火からポータルを作れるようにし、`PortalShapeMixin` でエンドでは資源エンド用の枠だけを認める）。エンダードラゴンの戦いは `ServerLevelMixin` で作らせない（ディメンションタイプで作られるため）。出現位置は `EndSpawnFinder` で外側の島（中心から 1,200〜1,600 ブロック）を探す。`endWorldBorderDiameter` の最小は 4,000。
 - 資源ワールドで 1 人でも寝たら朝にする（`sleepSkipsNight`、デフォルト true）。
 - levels マップの登録・登録解除は `LevelTaskQueue` で `END_SERVER_TICK` に回す（tick 中に変えると CME）。
 - メッセージ・ボスバーでは「資源ワールド」の代わりに今の世代の名前を出す（`worldName`、デフォルト「資源ワールド 第 {n} 世代」。`/akspareearth name` で世代ごとに上書き）。名前は `ResourceWorldManager.displayName()` の 1 か所で決める（詳細設計書 12.4。試して変える可能性あり）。
-- メッセージは日本語だけ。`Messages` で `Component.translatableWithFallback(キー, 日本語)` として作り、言語ファイルは作らない。
+- メッセージ・設定画面は日本語と英語。`Messages`（設定画面は `SpareEarthConfigScreen.t`）で `Component.translatableWithFallback(キー, 日本語)` として作り、訳は `src/main/resources/assets/ak_spare_earth/lang/ja_jp.json`・`en_us.json`。文言を変えたり足したりしたら、コードの日本語と両方の言語ファイルを直す（`ja_jp.json` はコードの日本語と同じにする。キーが欠けると日本語のクライアントでも英語が出る）。
 - 入場用ポータルは、ネザーポータルの枠の素材違い（上辺・下辺がネザライトブロック、左辺・右辺がダイヤブロック、四隅は問わない）。枠はタグ `minecraft:nether_portal_frame` に足して認めさせる。ポータルブロックはバニラの `nether_portal` を使い回す（専用ブロックは登録しない）。資源ワールド側には帰還用ポータルを自動で作り、壊せなくする。中の色は緑で、クライアント側の設定 `portalColor` で変えられる（詳細設計書 12.1）。
 - クライアント用の Mixin は `ak_spare_earth.client.mixins.json`（client のソースセットの `com.akf.sparearth.mixin.client`）。Mixin のパッケージには Mixin 以外のクラスを置かない。
 - Mod Menu・YACL・JourneyMap は任意依存（無くても動く）。JourneyMap は、サーバー側の次元ごとの設定に資源ワールドの地図を無効にする値を書き込む（詳細設計書 7.10。内部クラスを使うので版が変わったら確認する）。

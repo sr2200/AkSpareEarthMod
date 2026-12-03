@@ -232,6 +232,75 @@ public final class SpareEarthConfigScreen {
 				.controller(opt -> ColorControllerBuilder.create(opt).allowAlpha(false))
 				.build());
 
+		// ---- 資源エンド（資源ワールド・資源ネザーとは別に管理する。基本設計 9.2） ----
+		ConfigCategory.Builder end = ConfigCategory.createBuilder()
+				.name(t("category.end", "資源エンド"));
+		end.option(boolOption("endEnabled", "資源エンドを使う",
+				"オフにすると、資源エンドに入れなくなり、今の世代も削除する（中にいる人は戻される）",
+				defaults.endEnabled, () -> edit.endEnabled, v -> edit.endEnabled = v));
+		end.option(Option.<DeletionTiming>createBuilder()
+				.name(t("endDeletionTiming", "削除タイミング"))
+				.description(OptionDescription.of(t("endDeletionTiming.desc",
+						"資源エンドの削除タイミング。選び方は資源ワールドと同じ")))
+				.binding(defaults.endDeletionTiming, () -> edit.endDeletionTiming, v -> edit.endDeletionTiming = v)
+				.controller(opt -> EnumControllerBuilder.create(opt).enumClass(DeletionTiming.class))
+				.build());
+		end.option(intOption("endEmptyGraceSeconds", "全員いなくなってから削除するまでの秒数",
+				"ON_EMPTY のとき、資源エンドから全員いなくなってから削除するまでの秒数",
+				0, 3600, defaults.endEmptyGraceSeconds, () -> edit.endEmptyGraceSeconds, v -> edit.endEmptyGraceSeconds = v));
+		end.option(intOption("endIntervalMinutes", "リセット間隔（分）",
+				"INTERVAL のときのリセット間隔（分、実時間）",
+				5, 525600, defaults.endIntervalMinutes, () -> edit.endIntervalMinutes, v -> edit.endIntervalMinutes = v));
+		end.option(Option.<String>createBuilder()
+				.name(t("endDailyResetTime", "毎日のリセット時刻"))
+				.description(OptionDescription.of(t("endDailyResetTime.desc",
+						"DAILY のときのリセット時刻（HH:mm、サーバーのローカル時刻）。読めない値は保存されません")))
+				.binding(defaults.endDailyResetTime, () -> edit.endDailyResetTime, v -> {
+					if (SpareEarthConfig.parseTime(v) != null) {
+						edit.endDailyResetTime = v.trim();
+					}
+				})
+				.controller(StringControllerBuilder::create)
+				.build());
+		end.option(intOption("endWarningSeconds", "削除予告を始める秒数",
+				"INTERVAL / DAILY のとき、削除の何秒前から予告するか（0 で予告しない）",
+				0, 3600, defaults.endWarningSeconds, () -> edit.endWarningSeconds, v -> edit.endWarningSeconds = v));
+		end.option(boolOption("endRegenerateImmediately", "削除のすぐ後に次の世代を作る",
+				"オフなら、次に誰かが入場するときに作る",
+				defaults.endRegenerateImmediately, () -> edit.endRegenerateImmediately, v -> edit.endRegenerateImmediately = v));
+		end.option(intOption("endStayLimitMinutes", "滞在時間の制限（分）",
+				"資源エンドに一度に滞在できる時間（分、実時間）。0 で制限しない",
+				0, 1440, defaults.endStayLimitMinutes, () -> edit.endStayLimitMinutes, v -> edit.endStayLimitMinutes = v));
+		end.option(intOption("endSpawnSpreadRadius", "出現位置をずらす距離",
+				"入場するたびに、帰還用ポータルの位置から最大この距離（ブロック）までずらして、島の上に出現させる。島が見つからなければ帰還用ポータルの中に出る",
+				0, 10000, defaults.endSpawnSpreadRadius, () -> edit.endSpawnSpreadRadius, v -> edit.endSpawnSpreadRadius = v));
+		end.option(intOption("endWorldBorderDiameter", "ワールドボーダーの直径",
+				"資源エンドのワールドボーダーの直径（ブロック）。出現位置の外側の島が入るように "
+						+ SpareEarthConfig.MIN_END_WORLD_BORDER_DIAMETER + " 以上。次の世代から反映される",
+				SpareEarthConfig.MIN_END_WORLD_BORDER_DIAMETER, 59999968, defaults.endWorldBorderDiameter,
+				() -> edit.endWorldBorderDiameter, v -> edit.endWorldBorderDiameter = v));
+		end.option(Option.<String>createBuilder()
+				.name(t("endWorldName", "資源エンドの名前"))
+				.description(OptionDescription.of(t("endWorldName.desc",
+						"メッセージやボスバーに出す名前。{n} は世代番号になる。/akspareearth name end で付けた名前があればそちらが優先される。空・"
+								+ SpareEarthConfig.WORLD_NAME_MAX_LENGTH + " 文字を超える値は保存されません")))
+				.binding(defaults.endWorldName, () -> edit.endWorldName, v -> {
+					if (SpareEarthConfig.isValidWorldName(v)) {
+						edit.endWorldName = v.trim();
+					}
+				})
+				.controller(StringControllerBuilder::create)
+				.build());
+		end.option(Option.<Color>createBuilder()
+				.name(t("endPortalColor", "資源エンド用の入場用ポータルの色"))
+				.description(OptionDescription.of(t("endPortalColor.desc",
+						"ネザライトブロックと紫珀ブロックで作った入場用ポータルの中と粒子の色。この項目は自分の画面だけに反映される（マルチプレイでも同じ）")))
+				.binding(new Color(defaults.endPortalRgb()),
+						() -> new Color(edit.endPortalRgb()),
+						v -> edit.endPortalColor = SpareEarthConfig.formatColor(v.getRGB()))
+				.controller(opt -> ColorControllerBuilder.create(opt).allowAlpha(false))
+				.build());
+
 		return YetAnotherConfigLib.createBuilder()
 				.title(t("title", "AK Spare Earth の設定"))
 				.category(deletion.build())
@@ -239,6 +308,7 @@ public final class SpareEarthConfigScreen {
 				.category(guard.build())
 				.category(other.build())
 				.category(nether.build())
+				.category(end.build())
 				.save(() -> save(edit))
 				.build()
 				.generateScreen(parent);
@@ -275,7 +345,8 @@ public final class SpareEarthConfigScreen {
 		SpareEarthConfig old = ConfigManager.get().copy();
 		ConfigManager.saveAndApply(edit);
 		SpareEarthConfig now = ConfigManager.get();
-		if (!old.portalColor.equalsIgnoreCase(now.portalColor) || !old.netherPortalColor.equalsIgnoreCase(now.netherPortalColor)) {
+		if (!old.portalColor.equalsIgnoreCase(now.portalColor) || !old.netherPortalColor.equalsIgnoreCase(now.netherPortalColor)
+				|| !old.endPortalColor.equalsIgnoreCase(now.endPortalColor)) {
 			SparePortalClient.redraw();  // ポータルの色はクライアントで描き直す（詳細設計 11.3）
 		}
 		IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();

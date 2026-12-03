@@ -33,7 +33,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * 資源ワールド・資源ネザーのライフサイクル（基本設計 5章、詳細設計 8章）。
+ * 資源ワールド・資源ネザー・資源エンドのライフサイクル（基本設計 5章、詳細設計 8章）。
  * サーバーごとに、次元の種類（ResourceDimension）ごとに 1 つずつ作る。世代・シード値・削除はそれぞれ別に管理する。
  * サーバースレッドからだけ使う。
  */
@@ -276,13 +276,15 @@ public final class ResourceWorldManager {
 	}
 
 	/**
-	 * 地形タイプを決める（詳細設計 4.7）。資源ワールドは preset（null なら標準）、資源ネザーは常に標準のネザー。
+	 * 地形タイプを決める（詳細設計 4.7）。資源ワールドは preset（null なら標準）、資源ネザー・資源エンドは常に標準のもの。
 	 */
 	private TerrainPresets.Resolved resolveTerrain(@Nullable String preset) {
-		if (dimension == ResourceDimension.NETHER) {
-			return new TerrainPresets.Resolved(Level.NETHER.identifier(), TerrainPresets.standard(server.registryAccess(), true));
-		}
-		return TerrainPresets.resolve(server.registryAccess(), preset);
+		return switch (dimension) {
+			case OVERWORLD -> TerrainPresets.resolve(server.registryAccess(), preset);
+			case NETHER -> new TerrainPresets.Resolved(Level.NETHER.identifier(),
+					TerrainPresets.standard(server.registryAccess(), true));
+			case END -> new TerrainPresets.Resolved(Level.END.identifier(), TerrainPresets.end(server.registryAccess()));
+		};
 	}
 
 	// ---- 削除（詳細設計 8.1） ----

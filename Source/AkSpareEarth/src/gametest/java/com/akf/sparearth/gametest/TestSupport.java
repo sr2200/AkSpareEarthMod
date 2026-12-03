@@ -12,6 +12,7 @@ import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.locale.Language;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -22,6 +23,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 /** クライアント GameTest の共通処理（詳細設計 15章）。 */
 final class TestSupport {
@@ -39,8 +41,12 @@ final class TestSupport {
 
 	// ---- チャット ----
 
-	/** クライアントが受け取ったシステムメッセージを記録し始める。何回呼んでもよい。 */
-	static synchronized void listenMessages() {
+	/**
+	 * クライアントの言語を日本語にして、受け取ったシステムメッセージを記録し始める。何回呼んでもよい。
+	 * テストは日本語の文で確かめる。開発用クライアントの既定の言語は英語なので、言語ファイル（en_us.json）の訳が出てしまうため。
+	 */
+	static synchronized void listenMessages(ClientGameTestContext ctx) {
+		useJapanese(ctx);
 		if (!listening) {
 			listening = true;
 			ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
@@ -50,6 +56,22 @@ final class TestSupport {
 			});
 		}
 		clearMessages();
+	}
+
+	/** クライアントの言語を日本語にする（すでに日本語なら何もしない）。本 Mod の言語ファイルが読めることも確かめる。 */
+	private static void useJapanese(ClientGameTestContext ctx) {
+		CompletableFuture<Void> reload = ctx.computeOnClient(mc -> {
+			if ("ja_jp".equals(mc.getLanguageManager().getSelected())) {
+				return CompletableFuture.completedFuture(null);
+			}
+			mc.getLanguageManager().setSelected("ja_jp");
+			mc.options.languageCode = "ja_jp";
+			return mc.reloadResourcePacks();
+		});
+		ctx.waitFor(mc -> reload.isDone(), 20 * 60);
+		ctx.waitTicks(20);  // 読み込み中の画面が消えるのを待つ
+		String key = "message.ak_spare_earth.preparing";
+		check(ctx.computeOnClient(mc -> Language.getInstance().has(key)), "the language file should be loaded: " + key);
 	}
 
 	static void clearMessages() {

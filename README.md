@@ -22,7 +22,7 @@
 
 | 機能 | 内容 |
 | --- | --- |
-| 資源ワールド | ディメンション `ak_spare_earth:resource`。地形は常に標準のオーバーワールド（現世がスーパーフラットでも同じ）。ワールドボーダーはデフォルトで直径 10,000 ブロック |
+| 資源ワールド | ディメンション `ak_spare_earth:resource`。地形はデフォルトで標準のオーバーワールド（現世がスーパーフラットでも同じ。`terrainPreset` でアンプリファイドなどに変えられる）。ワールドボーダーはデフォルトで直径 10,000 ブロック |
 | 毎回違うシード値 | 作るたびに新しいシード値にする。現世のシード値は使わない |
 | 使い捨て | 削除タイミングを設定で選べる（下の表） |
 | 強制転送 | 資源ワールドでログオフ・ワールドを閉じた・クラッシュしたときは、次のログインで帰還ポイントにいるようにする |
@@ -30,6 +30,8 @@
 | 入場用ポータル | ネザーポータルの枠の素材違いで資源ワールドに入れる |
 | 帰還用ポータル | 資源ワールドの出現位置に自動で作る。壊せない |
 | 資源ネザー | ディメンション `ak_spare_earth:resource_nether`。標準のネザーの地形。世代・シード値・削除タイミングは資源ワールドとは別に管理する（設定は `nether` で始まる項目） |
+| 資源エンド | ディメンション `ak_spare_earth:resource_end`。標準のエンドの地形で、エンダードラゴンはいない。外側の島（エンドシティのあるあたり）に出る。現世のエンドから入る。世代・シード値・削除タイミングは別に管理する（設定は `end` で始まる項目） |
+| 日本語・英語 | メッセージ・設定画面は、クライアントの言語に合わせて日本語か英語で出る |
 
 帰還ポイントは「入場した場所 → リスポーン地点 → ワールドのスポーン地点」の順に、使えるものを選ぶ。
 
@@ -70,9 +72,19 @@ A . . A
   N N
 ```
 
+**資源エンド**には、左辺・右辺を**紫珀ブロック**にした枠（上辺・下辺はネザライトブロック）を、**現世のエンドで**組んで入る（現世・ネザーではポータルにならない）。中は薄い黄色に光る。コマンドは `/akspareearth enter end`。資源エンドにはドラゴンがいないので、エンドゲートウェイを通らずに外側の島に出る。
+
+```text
+  N N        N：ネザライトブロック
+P . . P      P：紫珀ブロック
+P . . P      .：ポータル（火をつける）
+P . . P
+  N N
+```
+
 ### 戻る
 
-- 資源ワールド（資源ネザー）の出現位置にある帰還用ポータルに入る。
+- 資源ワールド（資源ネザー・資源エンド）の出現位置にある帰還用ポータルに入る。
 - または `/akspareearth leave`
 
 ### 注意
@@ -94,7 +106,7 @@ A . . A
 | `/akspareearth name [名前]` | 2 | 今の世代に名前を付ける（メッセージ・ボスバーに出る）。名前を省くと `worldName` の書式に戻す |
 | `/akspareearth reload` | 2 | 設定ファイルを読み直す |
 
-資源ネザーを対象にするときは `nether` を付ける：`enter nether`・`info nether`・`reset nether [seed]`・`reset nether cancel`・`name nether [名前]`。`leave` はどちらにいても使える。
+資源ネザーを対象にするときは `nether` を付ける：`enter nether`・`info nether`・`reset nether [seed]`・`reset nether cancel`・`name nether [名前]`。資源エンドは `end` を付ける（`enter end` など）。`leave` はどこにいても使える。
 
 ## 設定
 
@@ -120,15 +132,20 @@ A . . A
 | `sleepSkipsNight` | `true` | 資源ワールドで 1 人でも寝たら朝にするか |
 | `disableJourneyMap` | `true` | 資源ワールドで JourneyMap の地図・ミニマップを使えなくするか |
 | `worldName` | `"資源ワールド 第 {n} 世代"` | 資源ワールドの名前（メッセージ・ボスバーに出る）。`{n}` は世代番号 |
+| `terrainPreset` | `"minecraft:normal"` | 資源ワールドの地形タイプ（ワールドプリセットの ID。`minecraft:amplified`・`minecraft:large_biomes` など）。次の世代から反映 |
 | `portalColor` | `"#5DBB3F"` | 入場用ポータルの色（`#RRGGBB`）。クライアント側の設定 |
 | `netherEnabled` | `true` | 資源ネザーを使うか。`false` にすると今の世代も削除する |
 | `netherDeletionTiming` ほか | 資源ワールドと同じ | 資源ネザー用の `deletionTiming`・`emptyGraceSeconds`・`intervalMinutes`・`dailyResetTime`・`warningSeconds`・`regenerateImmediately`・`worldBorderDiameter`・`spawnSpreadRadius`・`stayLimitMinutes`（キーは頭に `nether` を付けたもの。例：`netherStayLimitMinutes`） |
 | `netherWorldName` | `"資源ネザー 第 {n} 世代"` | 資源ネザーの名前 |
 | `netherPortalColor` | `"#E0522C"` | 資源ネザー用の入場用ポータルの色。クライアント側の設定 |
+| `endEnabled` | `true` | 資源エンドを使うか。`false` にすると今の世代も削除する |
+| `endDeletionTiming` ほか | 資源ワールドと同じ | 資源エンド用の項目（キーは頭に `end` を付けたもの。例：`endStayLimitMinutes`）。`endWorldBorderDiameter` は 4,000 以上 |
+| `endWorldName` | `"資源エンド 第 {n} 世代"` | 資源エンドの名前 |
+| `endPortalColor` | `"#DCD68C"` | 資源エンド用の入場用ポータルの色。クライアント側の設定 |
 
-- 上の表のうち `nether` で始まらない項目は資源ワールド用。ただし `allowSetRespawnInResourceWorld`・`allowPortals`・`enterPermissionLevel`・`enterCooldownSeconds`・`stayLimitExemptAdmins`・`announceSeed`・`disableJourneyMap` は資源ネザーにも効く。
+- 上の表のうち `nether`・`end` で始まらない項目は資源ワールド用。ただし `allowSetRespawnInResourceWorld`・`allowPortals`・`enterPermissionLevel`・`enterCooldownSeconds`・`stayLimitExemptAdmins`・`announceSeed`・`disableJourneyMap` は資源ネザー・資源エンドにも効く。
 
-- メッセージ・設定画面は日本語だけ。
+- メッセージ・設定画面は日本語と英語（クライアントの言語に合わせる）。本 Mod を入れていないクライアントでは日本語で出る。
 - 本 Mod を入れていないクライアントでは、ポータルはネザーポータルと同じ紫で見える。
 
 ## 開発

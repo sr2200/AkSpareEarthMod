@@ -4,7 +4,7 @@ import java.time.LocalTime;
 
 /**
  * 次元ごとに別の値を持つ設定項目（詳細設計 11.2）。SpareEarthConfig.settings で作る。
- * 資源ワールドは今までの項目（deletionTiming など）、資源ネザーは nether で始まる項目の値が入る。
+ * 資源ワールドは今までの項目（deletionTiming など）、資源ネザーは nether、資源エンドは end で始まる項目の値が入る。
  *
  * @param enabled 使えるか（資源ワールドは常に true）
  */

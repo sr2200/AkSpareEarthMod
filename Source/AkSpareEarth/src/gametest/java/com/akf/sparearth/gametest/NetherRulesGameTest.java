@@ -45,7 +45,7 @@ public class NetherRulesGameTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
-		listenMessages();
+		listenMessages(ctx);
 		TestWorldSave save;
 		try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
 			save = sp.getWorldSave();

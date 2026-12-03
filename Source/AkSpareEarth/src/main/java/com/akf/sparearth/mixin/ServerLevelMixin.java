@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * 資源ワールドのシード値の差し替え（詳細設計 4.3）と、破棄中の保存の取りやめ（4.4）。
+ * 資源エンドでは、エンダードラゴンの戦いを作らない（4.2）。
  */
 @Mixin(ServerLevel.class)
 public abstract class ServerLevelMixin implements ResourceLevelExtension {
@@ -61,6 +62,16 @@ public abstract class ServerLevelMixin implements ResourceLevelExtension {
 	private long akse$structureSeed(long original) {
 		Long seed = akse$resourceSeed;
 		return seed != null ? seed : original;
+	}
+
+	/**
+	 * 本 Mod の次元ではエンダードラゴンの戦いを作らない。バニラはディメンションタイプ（エンドのもの）を見て作るので、
+	 * 資源エンドにもドラゴン・帰還用のエンドポータル・エンドゲートウェイができてしまうため（基本設計 4.4）。
+	 */
+	@ModifyExpressionValue(method = "<init>", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/world/level/dimension/DimensionType;hasEnderDragonFight()Z"))
+	private boolean akse$noDragonFight(boolean original) {
+		return original && akse$resourceSeed == null;
 	}
 
 	/** 破棄中は自動保存・停止時の保存をしない（バニラは停止時に noSave を false に戻すため、自前のフラグで止める）。 */

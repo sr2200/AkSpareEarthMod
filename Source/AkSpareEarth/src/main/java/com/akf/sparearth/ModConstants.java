@@ -17,6 +17,10 @@ public final class ModConstants {
 	public static final ResourceKey<Level> RESOURCE_NETHER =
 			ResourceKey.create(Registries.DIMENSION, id("resource_nether"));
 
+	/** 資源エンドのディメンション ID。世代が変わっても同じ（基本設計 4.4）。 */
+	public static final ResourceKey<Level> RESOURCE_END =
+			ResourceKey.create(Registries.DIMENSION, id("resource_end"));
+
 	private ModConstants() {
 	}
 
@@ -24,13 +28,13 @@ public final class ModConstants {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 
-	/** 本 Mod の使い捨ての次元（資源ワールド・資源ネザー）のどれかか。 */
+	/** 本 Mod の使い捨ての次元（資源ワールド・資源ネザー・資源エンド）のどれかか。 */
 	public static boolean isResourceLevel(Level level) {
 		return level != null && isResourceLevel(level.dimension());
 	}
 
-	/** 本 Mod の使い捨ての次元（資源ワールド・資源ネザー）のどれかか。 */
+	/** 本 Mod の使い捨ての次元（資源ワールド・資源ネザー・資源エンド）のどれかか。 */
 	public static boolean isResourceLevel(ResourceKey<Level> key) {
-		return RESOURCE_LEVEL.equals(key) || RESOURCE_NETHER.equals(key);
+		return RESOURCE_LEVEL.equals(key) || RESOURCE_NETHER.equals(key) || RESOURCE_END.equals(key);
 	}
 }

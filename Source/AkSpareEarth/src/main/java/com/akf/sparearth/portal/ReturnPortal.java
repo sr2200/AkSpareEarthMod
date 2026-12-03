@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.NetherPortalBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -15,7 +16,7 @@ import net.minecraft.world.level.portal.PortalShape;
  * 資源ワールド側の帰還用ポータル（詳細設計 12.1）。
  * ネザーポータルと同じく、出現位置に自動で作る。プレイヤーはポータルの中に出る。
  * 壊せないようにする（壊してネザライトブロック・ダイヤブロック・古代の残骸を稼げないようにするため）。
- * 資源ネザーでは、左辺・右辺がダイヤブロックではなく古代の残骸になる（入場用ポータルと同じ素材）。
+ * 資源ネザーでは左辺・右辺が古代の残骸、資源エンドでは紫珀ブロックになる（入場用ポータルと同じ素材）。
  * <p>
  * 形は最小の大きさ（内側 2×3）で、向きは X 軸。左下 = 出現位置（足元のブロック）。
  * <pre>
@@ -40,12 +41,13 @@ public final class ReturnPortal {
 		BlockPos bottomLeft = feet.immutable();
 
 		// 前後と左右にゆとりを空け、足場を置く
+		Block footing = footingFor(level);
 		for (int dx = -2; dx <= WIDTH + 1; dx++) {
 			for (int dz = -1; dz <= 1; dz++) {
 				BlockPos floor = bottomLeft.offset(dx, -1, dz);
 				BlockState ground = level.getBlockState(floor);
 				if (ground.isAir() || !level.getFluidState(floor).isEmpty()) {
-					level.setBlock(floor, Blocks.STONE.defaultBlockState(), 3);
+					level.setBlock(floor, footing.defaultBlockState(), 3);
 				}
 				for (int dy = 0; dy <= HEIGHT; dy++) {
 					level.setBlock(bottomLeft.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), 3);
@@ -83,6 +85,11 @@ public final class ReturnPortal {
 					}
 				});
 		return bottomLeft;
+	}
+
+	/** 足場に置くブロック。資源エンドはまわりに合わせてエンドストーン、それ以外は石。 */
+	public static Block footingFor(Level level) {
+		return ResourceDimension.of(level) == ResourceDimension.END ? Blocks.END_STONE : Blocks.STONE;
 	}
 
 	/** 帰還用ポータル（枠・四隅・ポータルブロック）の位置か。資源ワールド・資源ネザーの中だけで true になる。 */

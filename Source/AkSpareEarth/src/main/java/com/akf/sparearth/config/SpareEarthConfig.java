@@ -57,11 +57,33 @@ public final class SpareEarthConfig {
 	/** 資源ネザー用の入場用ポータルの中の色（#RRGGBB）。クライアント側で使う（詳細設計 12.1）。 */
 	public String netherPortalColor = DEFAULT_NETHER_PORTAL_COLOR;
 
+	// ---- 資源エンド（基本設計 9.2。資源ワールド・資源ネザーとは別に管理する） ----
+
+	/** 資源エンドを使えるようにするか。false にすると、今の世代も削除する。 */
+	public boolean endEnabled = true;
+	public DeletionTiming endDeletionTiming = DeletionTiming.ON_EMPTY;
+	public int endEmptyGraceSeconds = 60;
+	public int endIntervalMinutes = 1440;
+	public String endDailyResetTime = "04:00";
+	public int endWarningSeconds = 300;
+	public boolean endRegenerateImmediately = false;
+	/** 出現位置（外側の島、中心から 1,200〜1,600 ブロック）が入るように、下限は 4,000（詳細設計 11.2）。 */
+	public int endWorldBorderDiameter = 10000;
+	public int endSpawnSpreadRadius = 0;
+	public int endStayLimitMinutes = 90;
+	public String endWorldName = DEFAULT_END_WORLD_NAME;
+	/** 資源エンド用の入場用ポータルの中の色（#RRGGBB）。クライアント側で使う（詳細設計 12.1）。 */
+	public String endPortalColor = DEFAULT_END_PORTAL_COLOR;
+
 	public static final String DEFAULT_PORTAL_COLOR = "#5DBB3F";
 	public static final String DEFAULT_NETHER_PORTAL_COLOR = "#E0522C";
+	public static final String DEFAULT_END_PORTAL_COLOR = "#DCD68C";
 	public static final String DEFAULT_TERRAIN_PRESET = "minecraft:normal";
 	public static final String DEFAULT_WORLD_NAME = "資源ワールド 第 {n} 世代";
 	public static final String DEFAULT_NETHER_WORLD_NAME = "資源ネザー 第 {n} 世代";
+	public static final String DEFAULT_END_WORLD_NAME = "資源エンド 第 {n} 世代";
+	/** endWorldBorderDiameter の下限。 */
+	public static final int MIN_END_WORLD_BORDER_DIAMETER = 4000;
 	/** 名前の長さの上限（書式・コマンドの名前とも）。 */
 	public static final int WORLD_NAME_MAX_LENGTH = 64;
 
@@ -70,7 +92,7 @@ public final class SpareEarthConfig {
 		return text != null && !text.isBlank() && text.trim().length() <= WORLD_NAME_MAX_LENGTH;
 	}
 
-	/** 次元ごとの値（資源ワールドは今までの項目、資源ネザーは nether で始まる項目）。 */
+	/** 次元ごとの値（資源ワールドは今までの項目、資源ネザーは nether、資源エンドは end で始まる項目）。 */
 	public DimensionSettings settings(ResourceDimension dimension) {
 		return switch (dimension) {
 			case OVERWORLD -> new DimensionSettings(true, deletionTiming, emptyGraceSeconds, intervalMinutes,
@@ -79,6 +101,9 @@ public final class SpareEarthConfig {
 			case NETHER -> new DimensionSettings(netherEnabled, netherDeletionTiming, netherEmptyGraceSeconds,
 					netherIntervalMinutes, netherDailyResetTime, netherWarningSeconds, netherRegenerateImmediately,
 					netherWorldBorderDiameter, netherSpawnSpreadRadius, netherStayLimitMinutes, netherWorldName);
+			case END -> new DimensionSettings(endEnabled, endDeletionTiming, endEmptyGraceSeconds,
+					endIntervalMinutes, endDailyResetTime, endWarningSeconds, endRegenerateImmediately,
+					endWorldBorderDiameter, endSpawnSpreadRadius, endStayLimitMinutes, endWorldName);
 		};
 	}
 
@@ -115,9 +140,22 @@ public final class SpareEarthConfig {
 		return rgb >= 0 ? rgb : parseColor(DEFAULT_NETHER_PORTAL_COLOR);
 	}
 
+	/** endPortalColor を 0xRRGGBB にする。読めなければデフォルトの色。 */
+	public int endPortalRgb() {
+		int rgb = parseColor(endPortalColor);
+		return rgb >= 0 ? rgb : parseColor(DEFAULT_END_PORTAL_COLOR);
+	}
+
 	/** その次元へ行く入場用ポータルの色（0xRRGGBB）。 */
 	public int portalRgb(ResourceDimension dimension) {
-		return dimension == ResourceDimension.NETHER ? netherPortalRgb() : portalRgb();
+		if (dimension == null) {
+			return portalRgb();
+		}
+		return switch (dimension) {
+			case OVERWORLD -> portalRgb();
+			case NETHER -> netherPortalRgb();
+			case END -> endPortalRgb();
+		};
 	}
 
 	/** ID として読めれば minecraft: を補った形（amplified → minecraft:amplified）、読めなければ null。 */
@@ -175,6 +213,18 @@ public final class SpareEarthConfig {
 		c.netherStayLimitMinutes = netherStayLimitMinutes;
 		c.netherWorldName = netherWorldName;
 		c.netherPortalColor = netherPortalColor;
+		c.endEnabled = endEnabled;
+		c.endDeletionTiming = endDeletionTiming;
+		c.endEmptyGraceSeconds = endEmptyGraceSeconds;
+		c.endIntervalMinutes = endIntervalMinutes;
+		c.endDailyResetTime = endDailyResetTime;
+		c.endWarningSeconds = endWarningSeconds;
+		c.endRegenerateImmediately = endRegenerateImmediately;
+		c.endWorldBorderDiameter = endWorldBorderDiameter;
+		c.endSpawnSpreadRadius = endSpawnSpreadRadius;
+		c.endStayLimitMinutes = endStayLimitMinutes;
+		c.endWorldName = endWorldName;
+		c.endPortalColor = endPortalColor;
 		return c;
 	}
 }
