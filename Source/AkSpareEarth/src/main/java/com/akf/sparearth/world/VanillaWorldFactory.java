@@ -8,7 +8,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.DerivedLevelData;
@@ -44,8 +43,6 @@ public final class VanillaWorldFactory implements WorldFactory {
 					levelData,
 					key,
 					stem,
-					false,                              // isDebug
-					BiomeManager.obfuscateSeed(seed),   // バイオームのシード値
 					List.of(),                          // スポナー無し（バニラの追加次元と同じ）
 					false);                             // tickTime（時間は現世が進める）
 		} finally {

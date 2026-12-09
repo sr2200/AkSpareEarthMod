@@ -9,13 +9,13 @@
 
 AK Spare Earth：資源採集専用の使い捨てワールド（資源ワールド）を、実行中に新しいディメンションとして作る Minecraft の Fabric Mod。
 
-- Minecraft Java Edition 26.3 / Fabric Loader 0.20.1 以上 / Fabric API 0.166.2+26.3 / Java 25
+- Minecraft Java Edition 26.4 / Fabric Loader 0.20.1 以上 / Fabric API 0.169.2+26.4 / Java 25（26.3 からの移行は詳細設計書 13章の末尾と `../Minecraft26.4移行ガイド.md` の 14章）
 - Mod ID：`ak_spare_earth`
 - 主な対象はソロプレイ。マルチプレイ（専用サーバー・LAN 公開）でも動くようにする。処理はすべてサーバー側。
 
 ## 現在の状態
 
-- **実装中**。[Docs/設計書.md](Docs/設計書.md) 14章の手順 1〜9・11〜14（入場用ポータル・帰還用ポータル・ポータルの色・資源ネザー・地形タイプ・資源エンド・言語ファイルを含む）と設定画面（Mod Menu 21.0.1・YACL 3.9.7+26.3）のコード（`com.akf.sparearth`）は書いてあり、ビルドは通る。
+- **実装中**。[Docs/設計書.md](Docs/設計書.md) 14章の手順 1〜9・11〜14（入場用ポータル・帰還用ポータル・ポータルの色・資源ネザー・地形タイプ・資源エンド・言語ファイルを含む）と設定画面（Mod Menu 22.0.0-beta.2・YACL 3.9.11+26.4）のコード（`com.akf.sparearth`）は書いてあり、ビルドは通る。
 - 開発用サーバー（プレイヤー無し）で、生成・シード値の差し替え・`reset <seed>`・削除・停止時の削除・起動時の片付けは確認済み。プレイヤーを使うテストは、クライアント GameTest で入退場・ワールドを閉じたときの強制転送・`ON_EMPTY` の予告・ポータル（入場・帰還・壊せない）・滞在時間・死亡画面での時間切れ・管理者の除外・出現位置のずらしを確認済み（詳細設計書 15.3）。**2 人以上・専用サーバー・見た目・設定画面・睡眠はまだ確認していない**（TODO.todo の「確認待ち」）。
 - 開発用サーバーの試験：`run/config/ak_spare_earth.json` を `MANUAL` + `regenerateImmediately: true` にし、コマンドを標準入力から流す（`sh commands.sh | ./gradlew runServer`）。専用サーバーは誰もいないと 60 秒で tick を止めるので注意。
 - コンパイルだけ確かめるときは `./gradlew compileJava compileClientJava compileGametestJava` を使う（`build` はバージョンを上げてしまう）。
@@ -63,9 +63,10 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 
 26.x は難読化されていないので、Mojang の名前がそのまま使える。設計書に書く API 名は、推測ではなく jar を `javap` で調べて確認する。
 
-- Minecraft：`%USERPROFILE%\.gradle\caches\fabric-loom\26.3\minecraft-common.jar`
+- Minecraft：`%USERPROFILE%\.gradle\caches\fabric-loom\26.4\minecraft-common.jar`
 - Fabric API の各モジュール：`%USERPROFILE%\.gradle\caches\modules-2\files-2.1\net.fabricmc.fabric-api\`
 - `javap` は PATH に無い。`C:\Program Files\Android\openjdk\jdk-21.0.8\bin\javap.exe` を使う。
+- 26.4 では、コマンドの `requires` にラムダ・メソッド参照をそのまま渡すと、**コンパイルは通るが起動時（コマンドの登録）に例外で落ちる**。`SpareEarthPermissions.require(...)`（Fabric の `PermissionPredicates.custom` で包む）を通す。引数も Brigadier の `LongArgumentType`・`StringArgumentType` ではなく `net.minecraft.commands.arguments` の `LongArgument`・`StringArgument` を使う。
 - 26.x では Fabric API の名前が変わっているものがある（例：`ServerEntityWorldChangeEvents` → `ServerEntityLevelChangeEvents`、`AFTER_PLAYER_CHANGE_WORLD` → `AFTER_PLAYER_CHANGE_LEVEL`）。
 
 ## ビルド

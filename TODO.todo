@@ -11,6 +11,10 @@
     クライアント GameTest で自動化した（./gradlew runClientGameTest、詳細設計書 15章）
 
 確認待ち:
+  ☐ JourneyMap の 26.4 用が出たら、gradle.properties の journeymap_version を上げ、build.gradle の localRuntime を戻して D41〜D44 を確かめる @test
+    2026-12-09 時点で 26.3-6.0.12 まで。API は 26.4-2.0.0 にした（詳細設計書 13.1）
+  ☐ Mod Menu の 26.4 正式版用（今は 22.0.0-beta.2、26.4-rc-1 向け）が出たら上げる
+  ☐ 26.4 で、入場用ポータルの中の色と粒子の色を目で確かめる（Fabric API 0.169.2 でモデル読み込みの API が戻った） @test
   ☐ 入場用ポータル・帰還用ポータルの残りを手で確かめる @test
     自動テストで T37〜T40・T43（掘る・爆発）・T45 は確認済み。色・粒子の見た目（T37・T46）、ピストン・ウィザー（T43）、T41・T42・T44・T47〜T49、D46〜D57 は未確認
   ☐ Sodium など Renderer API に対応しない描画 Mod でのポータルの色 @test

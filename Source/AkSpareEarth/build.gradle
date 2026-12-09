@@ -104,7 +104,8 @@ dependencies {
 	// JourneyMap 連携（詳細設計 7.10）。任意依存。サーバー側の設定クラスを使うので、API ではなく本体をコンパイルに使う。
 	compileOnly "maven.modrinth:journeymap:${project.journeymap_version}"
 	compileOnly "info.journeymap:journeymap-api-fabric:${project.journeymap_api_version}"  // 本体に jar-in-jar で入っているが、コンパイル時には見えないため
-	localRuntime "maven.modrinth:journeymap:${project.journeymap_version}"
+	// 26.4 用の JourneyMap が出るまで、開発用クライアントには入れない（26.3 用は 26.4 で動かない）
+	// localRuntime "maven.modrinth:journeymap:${project.journeymap_version}"
 
 	// 単体テスト（詳細設計 15.5）。Fabric Loader の上で JUnit を動かすので、Minecraft のクラスと Mixin も使える。
 	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"

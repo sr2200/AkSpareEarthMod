@@ -9,9 +9,9 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| Minecraft | Java Edition 26.3 |
+| Minecraft | Java Edition 26.4 |
 | Mod ローダー | Fabric Loader 0.20.1 以上 |
-| 必須 Mod | Fabric API（0.166.2+26.3 で確認） |
+| 必須 Mod | Fabric API（0.169.2+26.4 で確認） |
 | Java | 25 |
 | 任意の Mod | Mod Menu・YetAnotherConfigLib（設定画面）、JourneyMap（資源ワールドの地図を無効にする） |
 

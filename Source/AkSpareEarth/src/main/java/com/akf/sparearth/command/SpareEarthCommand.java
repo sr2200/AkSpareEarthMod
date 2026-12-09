@@ -14,12 +14,12 @@ import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.world.ResourceWorldManager;
 import com.akf.sparearth.world.TerrainPresets;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.LongArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.LongArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -43,7 +43,7 @@ public final class SpareEarthCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal(ROOT)
 				.then(Commands.literal("enter")
-						.requires(s -> SpareEarthPermissions.canEnter(s, ConfigManager.get().enterPermissionLevel))
+						.requires(SpareEarthPermissions.require(s -> SpareEarthPermissions.canEnter(s, ConfigManager.get().enterPermissionLevel)))
 						.executes(ctx -> enter(ctx, ResourceDimension.OVERWORLD))
 						.then(Commands.literal(ResourceDimension.NETHER.commandName())
 								.executes(ctx -> enter(ctx, ResourceDimension.NETHER)))
@@ -57,12 +57,12 @@ public final class SpareEarthCommand {
 								.executes(ctx -> info(ctx, ResourceDimension.NETHER)))
 						.then(Commands.literal(ResourceDimension.END.commandName())
 								.executes(ctx -> info(ctx, ResourceDimension.END))))
-				.then(withDimensions(Commands.literal("reset").requires(SpareEarthPermissions::isAdmin),
+				.then(withDimensions(Commands.literal("reset").requires(SpareEarthPermissions.require(SpareEarthPermissions::isAdmin)),
 						SpareEarthCommand::resetNode))
-				.then(withDimensions(Commands.literal("name").requires(SpareEarthPermissions::isAdmin),
+				.then(withDimensions(Commands.literal("name").requires(SpareEarthPermissions.require(SpareEarthPermissions::isAdmin)),
 						SpareEarthCommand::nameNode))
 				.then(Commands.literal("reload")
-						.requires(SpareEarthPermissions::isAdmin)
+						.requires(SpareEarthPermissions.require(SpareEarthPermissions::isAdmin))
 						.executes(SpareEarthCommand::reload)));
 	}
 
@@ -92,14 +92,14 @@ public final class SpareEarthCommand {
 		node.executes(ctx -> reset(ctx, d, null))
 				.then(Commands.literal("cancel")
 						.executes(ctx -> resetCancel(ctx, d)))
-				.then(Commands.argument("seed", LongArgumentType.longArg())
-						.executes(ctx -> reset(ctx, d, LongArgumentType.getLong(ctx, "seed"))));
+				.then(Commands.argument("seed", LongArgument.longArg())
+						.executes(ctx -> reset(ctx, d, LongArgument.getLong(ctx, "seed"))));
 	}
 
 	private static void nameNode(LiteralArgumentBuilder<CommandSourceStack> node, ResourceDimension d) {
 		node.executes(ctx -> rename(ctx, d, null))
-				.then(Commands.argument("name", StringArgumentType.greedyString())
-						.executes(ctx -> rename(ctx, d, StringArgumentType.getString(ctx, "name"))));
+				.then(Commands.argument("name", StringArgument.greedyString())
+						.executes(ctx -> rename(ctx, d, StringArgument.getString(ctx, "name"))));
 	}
 
 	private static ResourceWorldManager manager(CommandSourceStack source, ResourceDimension dimension) {
