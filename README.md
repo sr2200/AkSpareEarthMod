@@ -155,7 +155,7 @@ Gradle プロジェクトは [Source/AkSpareEarth/](Source/AkSpareEarth/)。
 ```sh
 cd Source/AkSpareEarth
 build.bat                    # ビルド（版は上げない。開発中の版 0.0.1-dev.3+26.4 の形が自動で付く。成果物は build/libs/）
-release.bat minor            # 公開用のビルド（patch / minor / major で版を上げる）
+release.bat minor            # 公開用のビルド（patch / minor / major で版を上げる。配布用の zip も build/distributions/ に作る）
 ./gradlew runClient          # 開発用クライアントで起動
 ./gradlew runServer          # 開発用サーバーで起動
 ./gradlew runClientGameTest  # 自動テスト（画面付きで 5 分ほど）

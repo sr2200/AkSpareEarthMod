@@ -10,6 +10,15 @@
   ✔ プレイヤーを使うテストを自動化するか決める @test @done(26-11-14)
     クライアント GameTest で自動化した（./gradlew runClientGameTest、詳細設計書 15章）
 
+0.1.0 の公開（26-12-12 に準備を始めた。初めての公開）:
+  ✔ 配布用の zip（gradlew releaseZip、release.bat でも作る）・zip に入れる説明書 src/dist/README.txt・投稿の下書き Docs/release/post-draft.md・変更履歴の「初公開」を作る @done(26-12-12)
+  ☐ 下の「確認待ち」のうち、公開の前に済ませるものを決める（少なくとも 2 人以上・専用サーバー・ポータルの色の見た目・設定画面・英語の表示。済ませないものは下書きの「注意事項」に書く）
+  ☐ 投稿用のスクリーンショットを手で撮り、Docs/release/Screenshot/ に置く（撮る絵は post-draft.md の先頭）。サムネイルを作るか決める
+  ☐ README.md の「開発中」の注記を、公開したら直す
+  ☐ release.bat minor で 0.1.0 を作る（ユーザーに確かめてから）。できた zip の中（jar・LICENSE・README.txt の版）を見る
+  ☐ コミットしてタグ v0.1.0 を付け、push する（ユーザーに確かめてから）。リポジトリを公開にするか、GitHub Releases にも出すかを決める
+  ☐ クラフターズコロニーに投稿し、post-draft.md の【日付】【ソースコードのURL】を埋め、先頭に「公開済み」を書く
+
 確認待ち:
   ☐ JourneyMap の 26.4 用が出たら、gradle.properties の journeymap_version を上げ、build.gradle の localRuntime を戻して D41〜D44 を確かめる @test
     2026-12-09 時点で 26.3-6.0.12 まで。API は 26.4-2.0.0 にした（詳細設計書 13.1）

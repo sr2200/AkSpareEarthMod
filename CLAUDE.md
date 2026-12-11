@@ -74,7 +74,8 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 ```sh
 cd Source/AkSpareEarth
 build.bat                  # 普段のビルド（gradlew build：単体テスト＋jar）。版は上げない。成果物は build/libs/ak_spare_earth-<版>.jar
-release.bat patch          # 公開用。版を上げてビルドする（patch / minor / major。nobump は上げずに作り直す）。**ユーザーに確認してから実行する**
+release.bat patch          # 公開用。版を上げてビルドし、配布用の zip も作る（patch / minor / major。nobump は上げずに作り直す）。**ユーザーに確認してから実行する**
+./gradlew releaseZip       # 配布用の zip だけ作る（build/distributions/AKSpareEarth-<版>.zip：jar・LICENSE・src/dist/README.txt。README.txt の @VERSION@ は版に置きかわる）
 ./gradlew runClient        # 開発用クライアントで起動
 ./gradlew runServer        # 開発用サーバーで起動
 ```
@@ -98,6 +99,7 @@ release.bat patch          # 公開用。版を上げてビルドする（patch 
 - コミット数はタグ `v<版>` から数える。タグが無い時は、全部のコミット数になる（git が無い時は `dev.0`）。そのため、公開したら `git tag v<版>` を付ける（タグに Minecraft の版は付けない）
 - 公開用のビルドは `-Prelease` を付ける（`release.bat` が付ける）。付けると `version` のまま（`0.3.0+26.4`）
 - 遊ぶ人に見える変更は、その時に `Docs/release/CHANGES.md` と `CHANGES-short.md` の「未リリース」に書きためる。公開の時、`release.bat` がこの見出しを版と日付にする
+- 公開の時は、投稿ページの下書き `Docs/release/post-draft.md`（クラフターズコロニー）の「更新履歴」の先頭に、その版の `CHANGES-short.md` を1行にまとめて足す。機能・設定・コマンドを変えた時は、下書きの「できること」「設定」と、zip に入る説明書 `Source/AkSpareEarth/src/dist/README.txt` も直す（README.md と食い違わないようにする）。スクリーンショットはまだ手で撮る（下書きの先頭に撮る絵の一覧）
 
 ## 注意
 

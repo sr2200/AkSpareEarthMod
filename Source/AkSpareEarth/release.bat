@@ -6,7 +6,8 @@ rem   release.bat major   0.3.0 -> 1.0.0  worlds, settings or saved data formats
 rem   release.bat nobump  build the version in gradle.properties again (after a failed build)
 rem   1. tools\version\bump.ps1: "version" in gradle.properties, and the "unreleased" heading in
 rem      Docs\release\CHANGES.md and CHANGES-short.md becomes "## <version> (<date>)"
-rem   2. "gradlew build -Prelease": unit tests and the mod jar (build\libs). Version <version>+<Minecraft>.
+rem   2. "gradlew build releaseZip -Prelease": unit tests, the mod jar (build\libs) and the distribution zip
+rem      (build\distributions: the jar, src\dist\README.txt and LICENSE). Version <version>+<Minecraft>.
 rem   Other arguments go to Gradle (e.g. release.bat minor --offline)
 setlocal
 cd /d "%~dp0"
@@ -34,14 +35,15 @@ if errorlevel 1 (
 shift
 
 rem Full path: some environments do not run programs from the current folder (NoDefaultCurrentDirectoryInExePath).
-call "%~dp0gradlew.bat" build -Prelease %1 %2 %3 %4
+call "%~dp0gradlew.bat" build releaseZip -Prelease %1 %2 %3 %4
 if errorlevel 1 (
   echo Build failed.
   exit /b 1
 )
 
 echo.
-echo Mod jar: %~dp0build\libs
+echo Mod jar:          %~dp0build\libs
+echo Distribution zip: %~dp0build\distributions
 
 for /f "tokens=2 delims==" %%v in ('findstr /b "version=" "%~dp0gradle.properties"') do set "VER=%%v"
 echo.

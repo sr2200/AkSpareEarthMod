@@ -142,6 +142,26 @@ jar {
 	}
 }
 
+// Distribution zip for mod sites: the mod jar, the install guide (src/dist/README.txt with @VERSION@ replaced) and the
+// license: build/distributions/AKSpareEarth-<version>.zip. Not part of "build"; made by release.bat (or "gradlew releaseZip").
+tasks.register("releaseZip", Zip) {
+	group = "distribution"
+	description = "Packs the mod jar, install guide and license for distribution."
+	def version = project.version
+	inputs.property "version", version
+	archiveFileName = "AKSpareEarth-${version}.zip"
+	destinationDirectory = layout.buildDirectory.dir("distributions")
+	from(tasks.named("jar"))
+	from("LICENSE")
+	from("src/dist") {
+		filteringCharset = "UTF-8"
+		// Plain token replacement (a Groovy template would treat the backslashes in Windows paths as escapes).
+		filesMatching("README.txt") {
+			filter { String line -> line.replace("@VERSION@", version.toString()) }
+		}
+	}
+}
+
 // configure the maven publication
 publishing {
 	publications {
