@@ -15,7 +15,7 @@
   ☐ 下の「確認待ち」のうち、公開の前に済ませるものを決める（少なくとも 2 人以上・専用サーバー・ポータルの色の見た目・設定画面・英語の表示。済ませないものは下書きの「注意事項」に書く）
   ☐ 投稿用のスクリーンショットを手で撮り、Docs/release/Screenshot/ に置く（撮る絵は post-draft.md の先頭）。サムネイルを作るか決める
   ☐ README.md の「開発中」の注記を、公開したら直す
-  ☐ release.bat minor で 0.1.0 を作る（ユーザーに確かめてから）。できた zip の中（jar・LICENSE・README.txt の版）を見る
+  ✔ release.bat minor で 0.1.0 を作る（ユーザーに確かめてから）。できた zip の中（jar・LICENSE・README.txt の版）を見る @done(26-12-12)
   ✔ GitHub Releases を自動で作る .github/workflows/release.yml と Docs/release/post-github.md を作る（AK Evolving Blueprints と同じ作り） @done(26-12-12)
   ✔ リポジトリを公開（public）にする @done(26-12-12)
     https://github.com/sr2200/AkSpareEarthMod 。公開の前に履歴にパスワードやトークンが無いか確かめた

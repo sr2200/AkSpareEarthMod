@@ -12,7 +12,7 @@
 >   - `portals3.png`：3つのポータル（緑・赤・薄い黄色）を並べた所
 >   - `settings.png`：設定画面（Mod Menu と YACL を入れて）
 > - サムネイル（1280×720）はまだ無い。ほかの Mod と同じに作るなら、Trade Expansion の `tools/thumbnail/genthumb.ps1` を手本にする
-> - 版：`release.bat minor` で作る版（0.0.0 → 0.1.0。下の本文は 0.1.0 で書いてある）。配る zip は `Source/AkSpareEarth/build/distributions/AKSpareEarth-0.1.0+26.4.zip`（jar・LICENSE・README.txt。release.bat が作る。`gradlew releaseZip -Prelease` だけでも作れる）。【日付】は公開する日
+> - 版：`release.bat minor` で作った 0.1.0（2026-12-12。下の本文は 0.1.0 で書いてある）。配る zip は `Source/AkSpareEarth/build/distributions/AKSpareEarth-0.1.0+26.4.zip`（jar・LICENSE・README.txt。release.bat が作る。`gradlew releaseZip -Prelease` だけでも作れる）。【日付】は公開する日
 > - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す（`Docs/release/CHANGES-short.md` のその版の内容を1行にまとめて足す。詳しい内容は `CHANGES.md`）
 
 **タイトル案**：【Java版26.4/Fabric】AK Spare Earth ― 掘り荒らしても大丈夫。作るたびに地形が変わる、使い捨ての資源ワールド MOD
@@ -207,4 +207,4 @@ D . . D      いちばん小さい形で、ネザライトブロック 4・ダ�
 
 ## 更新履歴
 
-- 0.1.0（【日付】）：初公開
+- 0.1.0（2026-12-12）：初公開
