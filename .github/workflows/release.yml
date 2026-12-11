@@ -1,0 +1,73 @@
+# リリースの自動化：タグ v<版>（例 v0.2.0）を push すると、ビルドとテストをして GitHub Releases を作り、
+# 配布用の zip（AKSpareEarth-<版>+<Minecraft の版>.zip）と jar を付ける。説明は Docs/release/CHANGES.md のその版の所と、
+# Docs/release/post-github.md の「ここから下」の所（動く環境・入れ方）。
+# タグの版と gradle.properties の version が違う時は止まる（release.bat patch / minor / major で版を上げ、コミットしてからタグを付ける）。
+# テストは単体テストだけ（build）。クライアント GameTest（runClientGameTest）は画面が要るので CI では動かさない（build.yml と同じ）。
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: Source/AkSpareEarth
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v7
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: setup jdk
+        uses: actions/setup-java@v6
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: setup gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: check the tag and the version
+        id: version
+        run: |
+          version=$(sed -n 's/^version=//p' gradle.properties | tr -d '\r')
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match version=$version in gradle.properties"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: build, tests and distribution zip
+        run: ./gradlew build releaseZip -Prelease --stacktrace
+      - name: release notes from CHANGES.md
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # The lines under "## <version>（" up to the next "## " heading
+          awk -v v="## $VERSION（" 'index($0, v) == 1 { on = 1; next } on && /^## / { exit } on { print }' \
+            ../../Docs/release/CHANGES.md > "$RUNNER_TEMP/notes.md" || true
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::warning::No section for $VERSION in Docs/release/CHANGES.md"
+            echo "Docs/release/CHANGES.md に $VERSION の説明がありません。" > "$RUNNER_TEMP/notes.md"
+          fi
+          # Then the fixed part of Docs/release/post-github.md (below the marker), with <版> replaced by the version
+          if [ -f ../../Docs/release/post-github.md ]; then
+            echo >> "$RUNNER_TEMP/notes.md"
+            awk 'on { print } index($0, "<!-- ↓ ここから下を貼る ↓ -->") == 1 { on = 1 }' ../../Docs/release/post-github.md \
+              | sed "s/<版>/$VERSION/g" >> "$RUNNER_TEMP/notes.md"
+          fi
+      - name: create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          zip=$(ls build/distributions/AKSpareEarth-"$VERSION"+*.zip)
+          jar=$(ls build/libs/ak_spare_earth-"$VERSION"+*.jar | grep -v -- '-sources\.jar$')
+          gh release create "$GITHUB_REF_NAME" "$zip" "$jar" \
+            --title "AK Spare Earth $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md"

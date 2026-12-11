@@ -47,6 +47,8 @@ echo Distribution zip: %~dp0build\distributions
 
 for /f "tokens=2 delims==" %%v in ('findstr /b "version=" "%~dp0gradle.properties"') do set "VER=%%v"
 echo.
-echo Commit, then tag the release:
+rem Publishing on GitHub: the "release" workflow (.github/workflows/release.yml) runs when the tag is pushed.
+echo To publish v%VER% on GitHub Releases: commit and push, then
 echo   git tag v%VER%
+echo   git push origin v%VER%
 endlocal
