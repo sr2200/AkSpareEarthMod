@@ -17,7 +17,8 @@
   ☐ README.md の「開発中」の注記を、公開したら直す
   ☐ release.bat minor で 0.1.0 を作る（ユーザーに確かめてから）。できた zip の中（jar・LICENSE・README.txt の版）を見る
   ✔ GitHub Releases を自動で作る .github/workflows/release.yml と Docs/release/post-github.md を作る（AK Evolving Blueprints と同じ作り） @done(26-12-12)
-  ☐ リポジトリを公開（public）にするか決める（非公開のままだと Release の zip と jar をほかの人が落とせない。公開すると今までのコミットの履歴も全部見える）
+  ✔ リポジトリを公開（public）にする @done(26-12-12)
+    https://github.com/sr2200/AkSpareEarthMod 。公開の前に履歴にパスワードやトークンが無いか確かめた
   ☐ コミットして main に push し、タグ v0.1.0 を push する（ユーザーに確かめてから）。Actions の release が通り、Release に zip と jar（名前に +26.4 が残るか）が付いたか gh release view v0.1.0 で確かめる
   ☐ クラフターズコロニーに投稿し、post-draft.md の【日付】【ソースコードのURL】を埋め、先頭に「公開済み」を書く
 

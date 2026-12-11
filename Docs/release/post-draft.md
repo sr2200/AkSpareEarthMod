@@ -13,7 +13,6 @@
 >   - `settings.png`：設定画面（Mod Menu と YACL を入れて）
 > - サムネイル（1280×720）はまだ無い。ほかの Mod と同じに作るなら、Trade Expansion の `tools/thumbnail/genthumb.ps1` を手本にする
 > - 版：`release.bat minor` で作る版（0.0.0 → 0.1.0。下の本文は 0.1.0 で書いてある）。配る zip は `Source/AkSpareEarth/build/distributions/AKSpareEarth-0.1.0+26.4.zip`（jar・LICENSE・README.txt。release.bat が作る。`gradlew releaseZip -Prelease` だけでも作れる）。【日付】は公開する日
-> - 【ソースコードのURL】：GitHub のリポジトリ（https://github.com/sr2200/AkSpareEarthMod）を公開するならその URL。非公開のままなら、その行を消して「ソースコードはご連絡ください」などにする
 > - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す（`Docs/release/CHANGES-short.md` のその版の内容を1行にまとめて足す。詳しい内容は `CHANGES.md`）
 
 **タイトル案**：【Java版26.4/Fabric】AK Spare Earth ― 掘り荒らしても大丈夫。作るたびに地形が変わる、使い捨ての資源ワールド MOD
@@ -195,7 +194,7 @@ D . . D      いちばん小さい形で、ネザライトブロック 4・ダ�
 - この MOD を使ったことによる損害（ワールドの破損など）について、作者は責任を負いません。バックアップを取ってからお使いください
 - この MOD は Mojang Studios・Microsoft とは関係ありません
 
-ソースコード：【ソースコードのURL】
+ソースコード：https://github.com/sr2200/AkSpareEarthMod
 
 ## 不具合報告・要望
 

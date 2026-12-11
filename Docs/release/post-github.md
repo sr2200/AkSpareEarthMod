@@ -8,7 +8,7 @@ GitHub Releases の説明の、版ごとに変わらない所。英語と日本�
 
 - `<版>` は release.yml が本当の版（`0.1.0` の形。`+26.4` は付かない）に置きかえる
 - 内容は [post-draft.md](post-draft.md)・`Source/AkSpareEarth/src/dist/README.txt` と食い違わないようにする。英語は Claude に訳してもらう
-- リポジトリが非公開（private）のままだと、Release の zip と jar はほかの人には落とせない。公開するかはユーザーが決める
+- リポジトリは 2026-12-12 に公開（public）にした
 - 出した後に直す時は `gh release edit v<版> --notes-file <ファイル>`
 
 <!-- ↓ ここから下を貼る ↓ -->

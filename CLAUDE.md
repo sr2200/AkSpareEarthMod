@@ -81,7 +81,7 @@ release.bat patch          # 公開用。版を上げてビルドし、配布用
 ```
 
 - Git Bash から .bat を実行するときは、フルパスで `cmd` に渡す。例：`cmd //c "$(cygpath -w "$PWD/build.bat")"`。.bat は CRLF で保存する（`.gitattributes` で指定済み）。
-- GitHub Releases：タグ `v<版>` を push すると、`.github/workflows/release.yml` がビルドと単体テスト（`build releaseZip -Prelease`）をして Release を作り、配布用の zip と jar を付ける。説明は `Docs/release/CHANGES.md` のその版の所と `Docs/release/post-github.md` の「ここから下」の所（英語と日本語）。タグと `gradle.properties` の版が違うと止まる。リポジトリが非公開のままだと、ほかの人は zip と jar を落とせない。手本は AK Evolving Blueprints の `release.yml`
+- GitHub Releases：タグ `v<版>` を push すると、`.github/workflows/release.yml` がビルドと単体テスト（`build releaseZip -Prelease`）をして Release を作り、配布用の zip と jar を付ける。説明は `Docs/release/CHANGES.md` のその版の所と `Docs/release/post-github.md` の「ここから下」の所（英語と日本語）。タグと `gradle.properties` の版が違うと止まる。リポジトリ（https://github.com/sr2200/AkSpareEarthMod）は 2026-12-12 に公開にした。手本は AK Evolving Blueprints の `release.yml`
 - GitHub Actions は `.github/workflows/build.yml`（リポジトリのルート）。`Source/AkSpareEarth/` で `./gradlew build` を動かす。開発中の版の番号に使うので、全部のコミットとタグを取ってくる（`fetch-depth: 0`）。
 
 ## 版の付け方
