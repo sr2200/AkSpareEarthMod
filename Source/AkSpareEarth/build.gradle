@@ -3,46 +3,34 @@ plugins {
 	id 'maven-publish'
 }
 
-// ---- バージョンの自動更新 ----
-// ./gradlew build           : パッチを上げる（0.0.1 → 0.0.2）
-// ./gradlew prereleaseBuild : マイナーを上げてパッチを 0 にする（0.1.5 → 0.2.0）
-// 上げたバージョンでビルドし、成功したときだけ gradle.properties の version を書き換える。
-// それ以外のタスク（runClient など）ではバージョンを変えない。
-def requestedTasks = gradle.startParameter.taskNames.collect { it.tokenize(':').last() }
-def bumpType = requestedTasks.contains('prereleaseBuild') ? 'minor'
-		: requestedTasks.contains('build') ? 'patch'
-		: null
-
-if (bumpType != null) {
-	def matcher = (project.version.toString() =~ /^(\d+)\.(\d+)\.(\d+)$/)
-	if (!matcher.matches()) {
-		throw new GradleException("gradle.properties の version が「メジャー.マイナー.パッチ」の形式ではない: ${project.version}")
-	}
-	int major = matcher.group(1) as int
-	int minor = matcher.group(2) as int
-	int patch = matcher.group(3) as int
-	version = bumpType == 'minor' ? "${major}.${minor + 1}.0" : "${major}.${minor}.${patch + 1}"
-}
-
-def newVersion = project.version.toString()
-def propertiesFile = file('gradle.properties')
-
-tasks.register('prereleaseBuild') {
-	group = 'build'
-	description = 'マイナーバージョンを上げてビルドする（プレリリース用）。'
-	dependsOn 'build'
-}
-
-tasks.named('build') {
-	doLast {
-		if (bumpType == null) {
-			return
+// ---- 版（CLAUDE.md の「版の付け方」。ほかの Mod と同じ） ----
+// gradle.properties の version は最後に公開した版。公開用のビルド（-Prelease：release.bat）はそのまま使い、
+// それ以外は「次の小の版-dev.<タグ v<版> からのコミット数>」にする（0.2.0 → 0.2.1-dev.3）。
+// 「+」の後ろに Minecraft の版を付ける（Fabric Loader は版を比べるときに無視する）。
+def runGit = { List<String> args ->
+	try {
+		def r = providers.exec {
+			commandLine(["git"] + args)
+			workingDir = rootDir
+			ignoreExitValue = true
 		}
-		def text = propertiesFile.getText('UTF-8')
-		propertiesFile.write(text.replaceFirst(/(?m)^version=.*$/, "version=${newVersion}"), 'UTF-8')
-		println "バージョンを ${newVersion} に更新した"
+		return r.result.get().exitValue == 0 ? r.standardOutput.asText.get().trim() : null
+	} catch (Exception ignored) {
+		return null // git が無い
 	}
 }
+def publishedVersion = project.version.toString()
+def versionMatch = publishedVersion =~ /^(\d+)\.(\d+)\.(\d+)$/
+if (!versionMatch.matches()) {
+	throw new GradleException("gradle.properties の version が「大.中.小」の形ではない: ${publishedVersion}")
+}
+def modVersion = publishedVersion
+if (!providers.gradleProperty("release").isPresent()) {
+	def nextPatch = "${versionMatch.group(1)}.${versionMatch.group(2)}.${(versionMatch.group(3) as int) + 1}"
+	def commits = runGit(["rev-list", "--count", "v${publishedVersion}..HEAD"]) ?: runGit(["rev-list", "--count", "HEAD"]) ?: "0"
+	modVersion = "${nextPatch}-dev.${commits}"
+}
+version = "${modVersion}+${project.minecraft_version}"
 
 repositories {
 	// Add repositories to retrieve artifacts from in here.
@@ -138,6 +126,11 @@ java {
 
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// jar の名前は ak_spare_earth-<版>.jar（Mod ID と同じ）
+base {
+	archivesName = "ak_spare_earth"
 }
 
 jar {

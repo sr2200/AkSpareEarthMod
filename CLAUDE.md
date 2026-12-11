@@ -18,7 +18,7 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 - **実装中**。[Docs/設計書.md](Docs/設計書.md) 14章の手順 1〜9・11〜14（入場用ポータル・帰還用ポータル・ポータルの色・資源ネザー・地形タイプ・資源エンド・言語ファイルを含む）と設定画面（Mod Menu 22.0.0-beta.2・YACL 3.9.11+26.4）のコード（`com.akf.sparearth`）は書いてあり、ビルドは通る。
 - 開発用サーバー（プレイヤー無し）で、生成・シード値の差し替え・`reset <seed>`・削除・停止時の削除・起動時の片付けは確認済み。プレイヤーを使うテストは、クライアント GameTest で入退場・ワールドを閉じたときの強制転送・`ON_EMPTY` の予告・ポータル（入場・帰還・壊せない）・滞在時間・死亡画面での時間切れ・管理者の除外・出現位置のずらしを確認済み（詳細設計書 15.3）。**2 人以上・専用サーバー・見た目・設定画面・睡眠はまだ確認していない**（TODO.todo の「確認待ち」）。
 - 開発用サーバーの試験：`run/config/ak_spare_earth.json` を `MANUAL` + `regenerateImmediately: true` にし、コマンドを標準入力から流す（`sh commands.sh | ./gradlew runServer`）。専用サーバーは誰もいないと 60 秒で tick を止めるので注意。
-- コンパイルだけ確かめるときは `./gradlew compileJava compileClientJava compileGametestJava` を使う（`build` はバージョンを上げてしまう）。
+- コンパイルだけ確かめるときは `./gradlew compileJava compileClientJava compileGametestJava` を使う（`build` は単体テストも動かすので少し時間がかかる）。
 - 単体テスト：`./gradlew test`（`src/test/`、JUnit + fabric-loader-junit。詳細設計書 15.5）。数秒で終わり、GitHub Actions でも動く。ブロック・レジストリを使うテストは `TestBootstrap.init()` を先に呼ぶ。`LanguageFileTest` が言語ファイルとコードの日本語のずれを見つける。
 - 自動テスト：`./gradlew runClientGameTest`（詳細設計書 15章）。開発用クライアントが画面付きで起動し、`src/gametest/` のテストを順に動かす。5 分ほどかかり、待ち時間が長くて画面が止まって見えるので、バックグラウンドで動かしてログを見る。失敗するとタスクが FAILED になり、ログに `AssertionError` が出る。テストは日本語の文で確かめるので、`TestSupport.listenMessages(ctx)` で最初にクライアントの言語を `ja_jp` にする。テストを書くときの注意：世代番号は作るときに 1 増やすので最初の世代は 1。サーバーのコンソールから座標付きの `tp` をすると現世へ移るので、資源ワールドの中は `execute in ak_spare_earth:resource run tp ...`。次元を移った直後はクライアントの読み込みが終わるまで無敵。チャットはサーバーで確かめた直後にはまだ届いていないので待つ。画面は `mc.gui.screen()`。ソロプレイには `save-all` が無いので、保存は `server.saveEverything(true, true, true)`（書き込みは別スレッドなので、ファイルができるまで待つ）。開発環境では Mod の初期化の順番が毎回変わる。
 
@@ -73,14 +73,31 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 
 ```sh
 cd Source/AkSpareEarth
-./gradlew build            # パッチを上げてビルド（0.0.1 → 0.0.2）。成果物は build/libs/
-./gradlew prereleaseBuild  # マイナーを上げてパッチを 0 にしてビルド（0.1.5 → 0.2.0）
+build.bat                  # 普段のビルド（gradlew build：単体テスト＋jar）。版は上げない。成果物は build/libs/ak_spare_earth-<版>.jar
+release.bat patch          # 公開用。版を上げてビルドする（patch / minor / major。nobump は上げずに作り直す）。**ユーザーに確認してから実行する**
 ./gradlew runClient        # 開発用クライアントで起動
 ./gradlew runServer        # 開発用サーバーで起動
 ```
 
-- バージョンは `gradle.properties` の `version` で管理する。`build` / `prereleaseBuild` が成功したときだけ書き換わる（失敗したら変わらない）。それ以外のタスク（`runClient` など）では変わらない。
-- GitHub Actions は `.github/workflows/build.yml`（リポジトリのルート）。`Source/AkSpareEarth/` で `./gradlew assemble` を動かす（`build` だとバージョンが上がるため）。
+- Git Bash から .bat を実行するときは、フルパスで `cmd` に渡す。例：`cmd //c "$(cygpath -w "$PWD/build.bat")"`。.bat は CRLF で保存する（`.gitattributes` で指定済み）。
+- GitHub Actions は `.github/workflows/build.yml`（リポジトリのルート）。`Source/AkSpareEarth/` で `./gradlew build` を動かす。開発中の版の番号に使うので、全部のコミットとタグを取ってくる（`fetch-depth: 0`）。
+
+## 版の付け方
+
+ほかの Mod（`../_ModTemplate`）と同じ。版は `大.中.小+Minecraft の版`（例 `1.3.0+26.4`）。`+` から後ろは版の比べ方に使われない（Fabric の決まり）。
+
+| 上げる所 | 上げる時 | 例 | コマンド |
+| --- | --- | --- | --- |
+| 小 | 不具合を直しただけ | 1.2.0 → 1.2.1 | `release.bat patch` |
+| 中 | 機能を足した・変えた。今のワールドと設定はそのまま使える | 1.2.1 → 1.3.0 | `release.bat minor` |
+| 大 | 保存データ（`ResourceWorldState` など）が壊れる。設定の形が変わる | 1.3.0 → 2.0.0 | `release.bat major` |
+
+- `0.x` はベータ版。`1.0.0` にするかはユーザーが決める
+- `gradle.properties` の `version` は **最後に公開した版**（まだなら `0.0.0`）。変えるのは `release.bat`（`tools/version/bump.ps1`）だけ。手で書きかえない
+- 開発中のビルドは、`build.gradle` が自動で `<次の小の版>-dev.<最後の公開からのコミット数>+26.4` にする（例：0.2.0 の後に 3回コミット → `0.2.1-dev.3+26.4`）。ファイルは変わらない。`-dev` の付いた版は、付かない版より古いと比べられる
+- コミット数はタグ `v<版>` から数える。タグが無い時は、全部のコミット数になる（git が無い時は `dev.0`）。そのため、公開したら `git tag v<版>` を付ける（タグに Minecraft の版は付けない）
+- 公開用のビルドは `-Prelease` を付ける（`release.bat` が付ける）。付けると `version` のまま（`0.3.0+26.4`）
+- 遊ぶ人に見える変更は、その時に `Docs/release/CHANGES.md` と `CHANGES-short.md` の「未リリース」に書きためる。公開の時、`release.bat` がこの見出しを版と日付にする
 
 ## 注意
 

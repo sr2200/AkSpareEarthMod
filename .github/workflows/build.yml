@@ -1,6 +1,6 @@
 # push とプルリクエストのたびにビルドする。
 # Gradle プロジェクトは Source/AkSpareEarth/ にあるので、そこで動かす。
-# `build` はバージョンを上げる（build.gradle）ので、CI では `assemble` と `test`（単体テスト）を使う。
+# `build` で jar と単体テストを作る（版は上げない。開発中の版 0.0.1-dev.3+26.4 の形が自動で付く）。
 # クライアント GameTest（runClientGameTest）は画面が要るので CI では動かさない。
 
 name: build
@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: checkout repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # すべてのコミットとタグ：build.gradle が開発中の版の番号（-dev.<コミット数>）に使う
       - name: validate gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
       - name: setup jdk
@@ -25,10 +27,8 @@ jobs:
           distribution: 'microsoft'
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
-      - name: build
-        run: ./gradlew assemble
-      - name: unit test
-        run: ./gradlew test
+      - name: build and unit test
+        run: ./gradlew build
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:

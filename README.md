@@ -154,16 +154,16 @@ Gradle プロジェクトは [Source/AkSpareEarth/](Source/AkSpareEarth/)。
 
 ```sh
 cd Source/AkSpareEarth
-./gradlew build              # パッチを上げてビルド（成果物は build/libs/）
-./gradlew prereleaseBuild    # マイナーを上げてビルド
-./gradlew assemble           # バージョンを変えずにビルド
+build.bat                    # ビルド（版は上げない。開発中の版 0.0.1-dev.3+26.4 の形が自動で付く。成果物は build/libs/）
+release.bat minor            # 公開用のビルド（patch / minor / major で版を上げる）
 ./gradlew runClient          # 開発用クライアントで起動
 ./gradlew runServer          # 開発用サーバーで起動
 ./gradlew runClientGameTest  # 自動テスト（画面付きで 5 分ほど）
 ```
 
-- バージョンは `gradle.properties` の `version`。`build` / `prereleaseBuild` が成功したときだけ上がる。
-- GitHub Actions（[.github/workflows/build.yml](.github/workflows/build.yml)）は `assemble` でビルドする。
+- 版は `1.2.0+26.4` の形（大.中.小 + Minecraft の版）。小は直しだけ、中は機能を足した・変えた、大は保存データや設定の形が変わる。`gradle.properties` の `version` は最後に公開した版で、`release.bat` だけが書きかえる。
+- 変わったことは [Docs/release/CHANGES.md](Docs/release/CHANGES.md) に書きためる。
+- GitHub Actions（[.github/workflows/build.yml](.github/workflows/build.yml)）は `build` でビルドする。
 
 ### 資料
 
