@@ -10,6 +10,7 @@
 AK Spare Earth：資源採集専用の使い捨てワールド（資源ワールド）を、実行中に新しいディメンションとして作る Minecraft の Fabric Mod。
 
 - Minecraft Java Edition 26.4 / Fabric Loader 0.20.1 以上 / Fabric API 0.169.2+26.4 / Java 25（26.3 からの移行は詳細設計書 13章の末尾と `../Minecraft26.4移行ガイド.md` の 14章）
+- Gradle は JDK 25 で動かす。JDK の場所はリポジトリではなく、ユーザーの `~/.gradle/gradle.properties` の `org.gradle.java.home` に書く（PC ごとに違うため。2026-12-17 に `gradle.properties` から移した）
 - Mod ID：`ak_spare_earth`
 - 主な対象はソロプレイ。マルチプレイ（専用サーバー・LAN 公開）でも動くようにする。処理はすべてサーバー側。
 
