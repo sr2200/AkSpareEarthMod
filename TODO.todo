@@ -3,6 +3,17 @@
   ☐ 投稿用のスクリーンショットを手で撮り、Docs/release/Screenshot/ に置く（撮る絵は post-draft.md の先頭）。サムネイルを作るか決める
   ☐ README.md の「開発中」の注記を、公開したら直す
   ☐ クラフターズコロニーに投稿し、post-draft.md の【日付】【ソースコードのURL】を埋め、先頭に「公開済み」を書く
+  ☐ 下の「AK Trade Expansion との連携」で作り変えるなら、投稿を待つか・0.1.0 の Release を取り下げるかを決める（正式公開の前なので取り下げてもよい）
+
+AK Trade Expansion との連携（26-12-21 に出した案。案の一覧は AK Trade Expansion の docs/ideas.md の L章「AK Spare Earth との連携」）:
+  ☐ 連携の形を決める @spec
+    A：今のまま、連携の口（API）を足す。B：世代ごとにテーマと目標がある「遠征の地」に作り直す（資源ワールド・資源ネザー・資源エンドの仕組みはそのまま使い、入り口を許可証と地図にする。Trade Expansion が無い時の目標の出し方も要る）。まず A で作って遊び、B に進むか決める案。どちらも単独で使えるままにする
+  ☐ A の連携の口の中身を決める @spec
+    案：資源ワールドかどうか（`isResourceLevel`）・今の世代の番号・世代を作った／消した時の知らせ・プレイヤーが入った／出た時の知らせ・滞在時間を延ばす口（許可証のため）。公開の API として約束する範囲（パッケージ api）と、Trade Expansion の API（`../AkTradeExpansionMod`、設計書 S章）と同じ書き方にするか
+  ☐ Trade Expansion と一緒に入れた時、資源ワールドの村にできる市場をどうするか決める @spec
+    資源ワールドの村にも Trade Expansion の屋台が生成されて市場ができるが、世代が消えても市場のデータが残り、次の世代（同じディメンション ID）の同じ座標に前の市場が残るはず。「資源ワールドには市場を作らない」か「世代が消えたら市場も消す」か。Trade Expansion の TODO.todo の「決めること」にも同じ項目がある。まずゲームで確かめる
+  ☐ 世代のテーマを作るか決める @spec
+    世代ごとに地形タイプや「鉱脈が多い」「大きなバイオーム」などのテーマを選んで知らせる。Trade Expansion はそれに合わせた市場イベントを起こせる（今の terrainPreset は設定で決めた1つ）
 
 確認待ち:
   ☐ JourneyMap の 26.4 用が出たら、gradle.properties の journeymap_version を上げ、build.gradle の localRuntime を戻して D41〜D44 を確かめる @test
