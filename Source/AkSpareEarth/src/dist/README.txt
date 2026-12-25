@@ -12,9 +12,10 @@
  - 資源ネザー・資源エンド（ドラゴンのいない外側の島）もある
  - 入場用ポータル：ネザーポータルの枠の素材違い。火をつけると緑に光る
  - 帰還用ポータル：資源ワールドの出現位置に自動でできる。壊せない
- - 消えるタイミングを選べる：全員いなくなって 60 秒後（既定）・サーバーを止めた時・
-   決まった時間ごと・毎日決まった時刻・コマンドを打った時だけ
- - 滞在時間の制限：入ってから 90 分（実時間）で戻される。残り時間はボスバーに出る
+ - 消えるタイミングを選べる：作ってから 1 日（既定。時間は変えられる）・全員いなくなって 60 秒後・
+   サーバーを止めた時・毎日決まった時刻・コマンドを打った時だけ
+ - 滞在時間の制限：90 分（実時間）で戻される。残り時間はボスバーに出る。
+   入り直すと続きから数え、外にいる間に同じだけ回復する
  - 資源ワールドでログオフした・ワールドを閉じた・落ちた時は、次に入った時に元の場所にいる
  - 持ち物・エンダーチェスト・経験値は持ち帰れる
  - 日本語・英語
@@ -77,6 +78,8 @@
  /akspareearth reset [nether|end] [seed]   今の資源ワールドを消して作り直す（権限 2）
  /akspareearth reset [nether|end] cancel   消える予告の途中なら、取り消す（権限 2）
  /akspareearth name [nether|end] [名前]    今の世代に名前を付ける（権限 2）
+ /akspareearth lifetime [nether|end] <分>  今の世代を、その分数のあとに消す（default で設定どおり。権限 2）
+ /akspareearth stay [nether|end] <プレイヤー> <±分>  その人がいられる時間を変える（権限 2）
  /akspareearth reload                      設定ファイルを読み直す（権限 2）
 
 
@@ -85,8 +88,10 @@
    （初回起動時に書き出されます。サーバーではサーバーの config フォルダ。直接書き換えた時は /akspareearth reload）
  - Mod Menu と YACL を入れていれば、Mod 一覧の「設定」ボタンから変更できます
  - 主な項目：
-   deletionTiming      （既定 ON_EMPTY）消えるタイミング（ON_EMPTY・ON_SERVER_STOP・INTERVAL・DAILY・MANUAL）
+   deletionTiming      （既定 INTERVAL）消えるタイミング（ON_EMPTY・ON_SERVER_STOP・INTERVAL・DAILY・MANUAL）
    stayLimitMinutes    （既定 90）      一度に入っていられる時間（分、実時間。0 で制限しない）
+   stayCarryOver       （既定 true）    入り直した時、続きから数える（false なら 0 から）
+   stayRecoveryPercent （既定 100）     外にいる 1 分で滞在時間が戻る割合（%）
    worldBorderDiameter （既定 10000）   ワールドボーダーの直径（次の世代から）
    terrainPreset       （既定 minecraft:normal）地形の種類（minecraft:amplified・minecraft:large_biomes など。次の世代から）
    netherEnabled・endEnabled（既定 true）資源ネザー・資源エンドを使うか

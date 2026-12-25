@@ -16,7 +16,7 @@ public final class SpareEarthConfig {
 	/** 00:00〜23:59。STRICT にして 24:00 を認めない。 */
 	public static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
-	public DeletionTiming deletionTiming = DeletionTiming.ON_EMPTY;
+	public DeletionTiming deletionTiming = DeletionTiming.INTERVAL;
 	public int emptyGraceSeconds = 60;
 	public int intervalMinutes = 1440;
 	public String dailyResetTime = "04:00";
@@ -30,6 +30,10 @@ public final class SpareEarthConfig {
 	public int stayLimitMinutes = 90;
 	/** 管理者（権限 2 以上・ソロプレイの持ち主）とスペクテイターを滞在時間の制限から外すか（基本設計 8.6）。 */
 	public boolean stayLimitExemptAdmins = false;
+	/** 使った滞在時間を、同じ世代の中で持ち越すか（基本設計 8.6）。false なら入るたびに 0 から数える。 */
+	public boolean stayCarryOver = true;
+	/** 持ち越すとき、外にいる間に使った滞在時間が戻る割合（%。100 で外の 1 分につき 1 分）。0 なら次の世代まで戻らない。 */
+	public int stayRecoveryPercent = 100;
 	/** 入場するたびに、出現位置を決まった位置から最大この距離までずらす（基本設計 4.1）。0 でずらさない。 */
 	public int spawnSpreadRadius = 0;
 	public boolean announceSeed = false;
@@ -46,7 +50,7 @@ public final class SpareEarthConfig {
 
 	/** 資源ネザーを使えるようにするか。false にすると、今の世代も削除する。 */
 	public boolean netherEnabled = true;
-	public DeletionTiming netherDeletionTiming = DeletionTiming.ON_EMPTY;
+	public DeletionTiming netherDeletionTiming = DeletionTiming.INTERVAL;
 	public int netherEmptyGraceSeconds = 60;
 	public int netherIntervalMinutes = 1440;
 	public String netherDailyResetTime = "04:00";
@@ -63,7 +67,7 @@ public final class SpareEarthConfig {
 
 	/** 資源エンドを使えるようにするか。false にすると、今の世代も削除する。 */
 	public boolean endEnabled = true;
-	public DeletionTiming endDeletionTiming = DeletionTiming.ON_EMPTY;
+	public DeletionTiming endDeletionTiming = DeletionTiming.INTERVAL;
 	public int endEmptyGraceSeconds = 60;
 	public int endIntervalMinutes = 1440;
 	public String endDailyResetTime = "04:00";
@@ -198,6 +202,8 @@ public final class SpareEarthConfig {
 		c.enterCooldownSeconds = enterCooldownSeconds;
 		c.stayLimitMinutes = stayLimitMinutes;
 		c.stayLimitExemptAdmins = stayLimitExemptAdmins;
+		c.stayCarryOver = stayCarryOver;
+		c.stayRecoveryPercent = stayRecoveryPercent;
 		c.spawnSpreadRadius = spawnSpreadRadius;
 		c.announceSeed = announceSeed;
 		c.sleepSkipsNight = sleepSkipsNight;

@@ -1,6 +1,7 @@
 package com.akf.sparearth.world;
 
 import com.akf.sparearth.AKSpareEarth;
+import com.akf.sparearth.api.ResourceWorldInfo;
 import com.akf.sparearth.compat.JourneyMapCompat;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.config.DeletionTiming;
@@ -152,6 +153,16 @@ public final class ResourceWorldManager {
 		return state.status;
 	}
 
+	/** 今の世代の削除タイミング。世代だけに日時を決めてあれば（expireAt）、設定に関係なくその日時に消す INTERVAL として扱う。 */
+	public DeletionTiming timing() {
+		return state.expireAt != null ? DeletionTiming.INTERVAL : settings().deletionTiming();
+	}
+
+	/** 今の世代の削除予定時刻（決まっていなければ 0）。 */
+	public long plannedDeleteAt() {
+		return state.expireAt != null ? state.expireAt : scheduler.computeDeleteAt(state.createdAt, settings());
+	}
+
 	/** 設定で使えるようになっているか（資源ネザーは netherEnabled）。 */
 	public boolean enabled() {
 		return settings().enabled();
@@ -171,9 +182,9 @@ public final class ResourceWorldManager {
 		WorldStatus saved = state.status;
 
 		if (saved == WorldStatus.ACTIVE || saved == WorldStatus.PENDING_DELETE) {
-			state.deleteAt = scheduler.computeDeleteAt(state.createdAt, settings);
+			state.deleteAt = plannedDeleteAt();
 			boolean expired = (state.deleteAt > 0 && now >= state.deleteAt)
-					|| settings.deletionTiming() == DeletionTiming.ON_SERVER_STOP  // 停止時に削除できなかった（クラッシュ）
+					|| timing() == DeletionTiming.ON_SERVER_STOP  // 停止時に削除できなかった（クラッシュ）
 					|| !settings.enabled();                                         // 設定で使えなくなった
 			if (expired) {
 				AKSpareEarth.LOGGER.info("{} generation {} has expired. Deleting.", dimension.key().identifier(), state.generation);
@@ -254,6 +265,8 @@ public final class ResourceWorldManager {
 		state.spawnPos = null;
 		state.returnPortal = null;
 		state.customName = null;
+		state.expireAt = null;
+		state.stays.clear();
 		state.terrainPreset = dimension == ResourceDimension.OVERWORLD ? terrain.id().toString() : null;
 		state.status = WorldStatus.ACTIVE;
 		state.setDirty();
@@ -272,6 +285,7 @@ public final class ResourceWorldManager {
 		broadcast(config.announceSeed
 				? Messages.createdWithSeed(displayName(), seed)
 				: Messages.created(displayName()));
+		ApiBridge.created(this, level);
 		return level;
 	}
 
@@ -371,13 +385,17 @@ public final class ResourceWorldManager {
 
 	private void finishDeletion(long generation) {
 		Component deletedName = displayName();  // NONE にする前の（消した世代の）名前
+		ResourceWorldInfo deletedWorld = ApiBridge.info(this);
 		state.status = WorldStatus.NONE;
 		state.spawnPos = null;
 		state.returnPortal = null;
 		state.deleteAt = 0;
+		state.expireAt = null;
+		state.stays.clear();
 		state.setDirty();
 		if (generation > 0) {
 			broadcast(Messages.deleted(deletedName));
+			ApiBridge.deleted(this, deletedWorld);
 		}
 		DimensionSettings settings = settings();
 		if (settings.enabled() && settings.regenerateImmediately()) {
@@ -391,10 +409,41 @@ public final class ResourceWorldManager {
 			return false;
 		}
 		state.status = WorldStatus.ACTIVE;
+		state.expireAt = null;  // 取り消したあとは設定どおりに戻す
 		state.deleteAt = scheduler.nextDeleteAtAfterCancel(System.currentTimeMillis(), settings());
 		state.setDirty();
 		scheduler.onCancelled();
 		return true;
+	}
+
+	// ---- 寿命（基本設計 7.2） ----
+
+	/**
+	 * 今の世代だけの、消える日時を決める。null なら設定 deletionTiming どおりに戻す。
+	 *
+	 * @return 今の世代が無ければ false
+	 */
+	public boolean setExpiry(@Nullable Long expireAt) {
+		if (state.status != WorldStatus.ACTIVE && state.status != WorldStatus.PENDING_DELETE) {
+			return false;
+		}
+		state.expireAt = expireAt;
+		state.deleteAt = plannedDeleteAt();
+		state.setDirty();
+		scheduler.onConfigReloaded();
+		return true;
+	}
+
+	/** 今の世代の寿命を延ばす。消える日時が無ければ今から数える。自動で消えない（MANUAL）なら何もしない。 */
+	public boolean extendLife(long millis) {
+		if (state.status != WorldStatus.ACTIVE && state.status != WorldStatus.PENDING_DELETE) {
+			return false;
+		}
+		if (timing() == DeletionTiming.MANUAL) {
+			return true;
+		}
+		long base = timing().isScheduled() ? state.deleteAt : System.currentTimeMillis();
+		return setExpiry(base + millis);
 	}
 
 	// ---- tick・停止 ----
@@ -446,7 +495,7 @@ public final class ResourceWorldManager {
 				entryService.leave(player, LeaveReason.SERVER_STOP);
 			}
 		}
-		DeletionTiming timing = settings().deletionTiming();
+		DeletionTiming timing = timing();
 		boolean deleteOnStop = timing == DeletionTiming.ON_SERVER_STOP || timing == DeletionTiming.ON_EMPTY;
 		if (deleteOnStop && (state.status == WorldStatus.ACTIVE || state.status == WorldStatus.PENDING_DELETE)) {
 			state.status = WorldStatus.DELETING;
@@ -490,7 +539,7 @@ public final class ResourceWorldManager {
 			return;
 		}
 		if (state.status == WorldStatus.ACTIVE || state.status == WorldStatus.PENDING_DELETE) {
-			state.deleteAt = scheduler.computeDeleteAt(state.createdAt, settings);
+			state.deleteAt = plannedDeleteAt();
 			state.setDirty();
 			scheduler.onConfigReloaded();
 		} else if (state.status == WorldStatus.NONE && !before.enabled() && settings.regenerateImmediately()) {

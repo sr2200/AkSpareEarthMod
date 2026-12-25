@@ -8,6 +8,8 @@ public enum EntryResult {
 	DELETING,
 	DISABLED,
 	COOLDOWN,
+	/** この世代の滞在時間を使い切った（stayCarryOver）。 */
+	STAY_USED_UP,
 	NO_PERMISSION,
 	FAILED
 }

@@ -14,7 +14,8 @@
 			"com.akf.sparearth.gametest.NetherGameTest",
 			"com.akf.sparearth.gametest.NetherRulesGameTest",
 			"com.akf.sparearth.gametest.EndGameTest",
-			"com.akf.sparearth.gametest.TerrainPresetGameTest"
+			"com.akf.sparearth.gametest.TerrainPresetGameTest",
+			"com.akf.sparearth.gametest.ApiGameTest"
 		]
 	},
 	"depends": {

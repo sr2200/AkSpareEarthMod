@@ -176,9 +176,9 @@ class ConfigManagerTest {
 		c.netherDeletionTiming = null;
 		c.endDeletionTiming = null;
 		ConfigManager.validate(c);
-		assertEquals(DeletionTiming.ON_EMPTY, c.deletionTiming);
-		assertEquals(DeletionTiming.ON_EMPTY, c.netherDeletionTiming);
-		assertEquals(DeletionTiming.ON_EMPTY, c.endDeletionTiming);
+		assertEquals(DeletionTiming.INTERVAL, c.deletionTiming);
+		assertEquals(DeletionTiming.INTERVAL, c.netherDeletionTiming);
+		assertEquals(DeletionTiming.INTERVAL, c.endDeletionTiming);
 	}
 
 	// ---- load ----
@@ -189,7 +189,7 @@ class ConfigManagerTest {
 		assertTrue(ConfigManager.load(path));
 		assertTrue(Files.exists(path), "デフォルト値で作る");
 		JsonObject json = read(path);
-		assertEquals("ON_EMPTY", json.get("deletionTiming").getAsString());
+		assertEquals("INTERVAL", json.get("deletionTiming").getAsString());
 		assertEquals(90, json.get("stayLimitMinutes").getAsInt());
 		assertEquals(SpareEarthConfig.DEFAULT_WORLD_NAME, json.get("worldName").getAsString(), "日本語をエスケープしない");
 		assertEquals(90, ConfigManager.get().stayLimitMinutes);

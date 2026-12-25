@@ -162,11 +162,25 @@ tasks.register("releaseZip", Zip) {
 	}
 }
 
+// 公開 API（com.akf.sparearth.api）だけの jar。ほかの Mod がコンパイルに使う（動かす時は本体の jar が要る）。
+// AK Trade Expansion と同じ形。gradlew publishToMavenLocal で本体と一緒に ~/.m2 へ入る。
+def apiJar = tasks.register("apiJar", Jar) {
+	group = "build"
+	description = "Packs the public API classes (com.akf.sparearth.api) only."
+	archiveClassifier = "api"
+	from(sourceSets.main.output) {
+		include "com/akf/sparearth/api/**"
+	}
+	from("LICENSE")
+}
+tasks.named("assemble") { dependsOn apiJar }
+
 // configure the maven publication
 publishing {
 	publications {
 		create("mavenJava", MavenPublication) {
 			from components.java
+			artifact apiJar
 		}
 	}
 

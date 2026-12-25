@@ -44,9 +44,10 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 - ディメンション ID は `ak_spare_earth:resource` で固定。世代は `ResourceWorldState`（SavedData）の世代番号で区別する。
 - 帰還ポイントは「入場地点 → リスポーン地点 → ワールドのスポーン地点」の順に、使えるものを選ぶ（`leave`・ログオフ・削除・滞在時間切れで共通）。
 - ログオフ時は `ServerPlayerEvents.LEAVE` で転送し、クラッシュ時の予備として `PrepareSpawnTaskMixin` でログイン位置を直す。
-- 滞在時間の制限は `stayLimitMinutes`（デフォルト 90、0 で無制限）。**実時間**で数え、保存しない。残り時間はボスバーで画面に出す。死亡画面の間も数え、時間切れならリスポーンさせる。`stayLimitExemptAdmins`（デフォルト false）で管理者・スペクテイターを外せる（外れるのは滞在時間だけ）。
-- 資源ワールドで死んで落とした持ち物は守らない（削除で消える）。`ON_EMPTY` では最後の 1 人が出たときに削除を予告する。
+- 滞在時間の制限は `stayLimitMinutes`（デフォルト 90、0 で無制限）。**実時間**で数え、使った時間は世代ごと・人ごとに保存する（`stayCarryOver`。入り直すと続きから、外にいる間に `stayRecoveryPercent` % で回復。26-12-26）。コマンド `stay`・API でも延ばせる。残り時間はボスバーで画面に出す。死亡画面の間も数え、時間切れならリスポーンさせる。`stayLimitExemptAdmins`（デフォルト false）で管理者・スペクテイターを外せる（外れるのは滞在時間だけ）。
+- 資源ワールドで死んで落とした持ち物は守らない（削除で消える）。削除タイミングの既定は `INTERVAL`（1 日。26-12-26 に `ON_EMPTY` から変えた）。今の世代だけの寿命は `ResourceWorldState.expireAt`（コマンド `lifetime`・API）で、設定より優先する。`ON_EMPTY` では最後の 1 人が出たときに削除を予告する。
 - 出現位置は世代ごとに 1 つ（帰還用ポータルの位置）。`spawnSpreadRadius`（デフォルト 0）で入場ごとにずらせる。
+- ほかの Mod 向けの API はパッケージ `api`（詳細設計書 16章）。主に AK Trade Expansion（`../AkTradeExpansionMod`）が使う。形を変えたら、できた `build/libs/ak_spare_earth-<版>-api.jar` を向こうの `Source/TradeExpansion/libs/ak_spare_earth-api.jar` に写す。中の型を API に出さない。
 - コマンドは `/akspareearth`（別名なし）。本 Mod のコマンドは `ak` で始める。
 - 資源ワールドの地形は設定 `terrainPreset`（ワールドプリセットの ID、デフォルト `minecraft:normal`）で選ぶ。現世の地形設定は使い回さない。次の世代から反映し、今の世代の地形タイプは `ResourceWorldState.terrainPreset` に残す。スーパーフラット・デバッグ・天井のあるもの・無い ID は標準の地形にする（`TerrainPresets`、詳細設計書 4.7）。資源ネザーは常に標準のネザー。
 - **資源ネザー**（`ak_spare_earth:resource_nether`、標準のネザーの地形）もある。世代・シード値・削除は資源ワールドとは別に管理する（`ResourceDimension` ごとに `ResourceWorldManager`・`ResourceWorldState`（`nether_state.dat`）を 1 つずつ。詳細設計書 2.3）。設定は `nether` で始まる項目（`DimensionSettings` にまとめる）、コマンドは `enter nether` などサブコマンドのあとに `nether`。入場用ポータルは左右を古代の残骸にした枠。出現位置は `NetherSpawnFinder` で探す（`PlayerSpawnFinder` は天井のある次元で使えない）。資源ネザーの中へのコンソールからの `tp` は `execute in ak_spare_earth:resource_nether run tp ...`。

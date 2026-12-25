@@ -7,7 +7,9 @@ public enum LeaveReason {
 	SERVER_STOP,
 	WORLD_RESET,
 	TIME_LIMIT,
-	PORTAL;
+	PORTAL,
+	/** ほかの Mod（api パッケージ）。 */
+	API;
 
 	/** その場ではなく、次のログイン時に通知するか。 */
 	public boolean notifyOnNextLogin() {

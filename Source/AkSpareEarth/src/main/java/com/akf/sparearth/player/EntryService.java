@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -61,6 +62,8 @@ public final class EntryService {
 	private final ResourceWorldManager manager;
 	/** 入場の準備中の人（二重に受け付けないため）。 */
 	private final Set<UUID> pendingEntries = new HashSet<>();
+	/** leave で転送している間の理由（AFTER_PLAYER_CHANGE_LEVEL から見る）。それ以外は null。 */
+	private @Nullable LeaveReason leaving;
 
 	public EntryService(ResourceWorldManager manager) {
 		this.manager = manager;
@@ -70,9 +73,31 @@ public final class EntryService {
 		return !pendingEntries.isEmpty();
 	}
 
+	/** 今、leave で転送している理由。本 Mod を通らない移動なら null。 */
+	public @Nullable LeaveReason leaving() {
+		return leaving;
+	}
+
 	// ---- 入場（詳細設計 6.2） ----
 
 	public EntryResult enter(ServerPlayer player, EntrySource source) {
+		return enter(player, source, 0, new CompletableFuture<>());
+	}
+
+	/**
+	 * @param extraStayMs 入れた時に、この世代の滞在時間へ足す時間（ミリ秒）
+	 * @param done        入り終わったら OK、入れなかったらその理由で完了する
+	 * @return 受け付けたら OK（まだ入っていない）
+	 */
+	public EntryResult enter(ServerPlayer player, EntrySource source, long extraStayMs, CompletableFuture<EntryResult> done) {
+		EntryResult accepted = request(player, extraStayMs, done);
+		if (accepted != EntryResult.OK) {
+			done.complete(accepted);
+		}
+		return accepted;
+	}
+
+	private EntryResult request(ServerPlayer player, long extraStayMs, CompletableFuture<EntryResult> done) {
 		ResourceWorldState state = manager.state();
 		SpareEarthConfig config = ConfigManager.get();
 		UUID uuid = player.getUUID();
@@ -105,6 +130,12 @@ public final class EntryService {
 				return EntryResult.COOLDOWN;
 			}
 		}
+		long wait = manager.stayTimer().waitBeforeEntry(player, extraStayMs);
+		if (wait != 0) {
+			player.sendSystemMessage(wait < 0 ? Messages.stayUsedUp(name)
+					: Messages.stayUsedUpWait(name, Messages.formatDuration((wait + 999) / 1000)));
+			return EntryResult.STAY_USED_UP;
+		}
 
 		pendingEntries.add(uuid);
 		player.sendSystemMessage(Messages.preparing(name));
@@ -122,9 +153,15 @@ public final class EntryService {
 				if (online != null) {
 					online.sendSystemMessage(Messages.entryFailed(manager.displayName()));
 				}
+				done.complete(EntryResult.FAILED);
 				return;
 			}
-			finishEnter(uuid, prepared);
+			EntryResult result = EntryResult.FAILED;
+			try {
+				result = finishEnter(uuid, prepared, extraStayMs);
+			} finally {
+				done.complete(result);
+			}
 		}));
 		return EntryResult.OK;
 	}
@@ -218,21 +255,21 @@ public final class EntryService {
 	}
 
 	/** サーバースレッド（tick の外）で、入場地点を記録して転送する。 */
-	private void finishEnter(UUID uuid, Prepared prepared) {
+	private EntryResult finishEnter(UUID uuid, Prepared prepared, long extraStayMs) {
 		MinecraftServer server = manager.server();
 		ResourceWorldState state = manager.state();
 		ServerPlayer player = server.getPlayerList().getPlayer(uuid);
 		if (player == null) {
-			return;  // もうオンラインではない
+			return EntryResult.FAILED;  // もうオンラインではない
 		}
 		// 待っている間に作り直されていないか
 		if (state.status != WorldStatus.ACTIVE || state.generation != prepared.generation()
 				|| manager.level() != prepared.level()) {
 			player.sendSystemMessage(Messages.entryCancelledByReset(manager.displayName()));
-			return;
+			return EntryResult.DELETING;
 		}
 		if (!player.isAlive() || com.akf.sparearth.ModConstants.isResourceLevel(player.level())) {
-			return;
+			return EntryResult.FAILED;
 		}
 
 		ServerLevel level = prepared.level();
@@ -257,6 +294,9 @@ public final class EntryService {
 		state.entryPoints.put(uuid, EntryPoint.of(player));
 		state.lastEntry.put(uuid, System.currentTimeMillis());
 		state.setDirty();
+		if (extraStayMs > 0) {
+			manager.stayTimer().extend(player, extraStayMs);
+		}
 
 		player.teleport(new TeleportTransition(level, pos, Vec3.ZERO, player.getYRot(), player.getXRot(),
 				TeleportTransition.DO_NOTHING));
@@ -269,6 +309,7 @@ public final class EntryService {
 		} else {
 			player.sendSystemMessage(Messages.returnPortalHint());
 		}
+		return player.level() == level ? EntryResult.OK : EntryResult.FAILED;
 	}
 
 	/** 足元が空気・液体なら、3×3 の石（資源エンドはエンドストーン）の足場を置く（基本設計 4.1 の 3）。 */
@@ -318,7 +359,12 @@ public final class EntryService {
 		state.entryPoints.remove(player.getUUID());  // teleport より前に消す（イベントと二重にならないように）
 		state.setDirty();
 
-		player.teleport(result.transition());
+		leaving = reason;
+		try {
+			player.teleport(result.transition());
+		} finally {
+			leaving = null;
+		}
 		// 入場用ポータルの中に戻ったとき、すぐまた入ってしまわないようにする（詳細設計 12.1）。
 		// ポータルの中にいる間はクールダウンが延び続けるので、一度ポータルから出るまで反応しない
 		player.setPortalCooldown();
@@ -329,7 +375,7 @@ public final class EntryService {
 		} else {
 			player.sendSystemMessage(switch (reason) {
 				case WORLD_RESET -> Messages.returnedByReset(manager.displayName(), result.kind());
-				case TIME_LIMIT -> Messages.returnedByTimeLimit(manager.settings().stayLimitMinutes(), result.kind());
+				case TIME_LIMIT -> Messages.returnedByTimeLimit(manager.stayTimer().allowanceMinutes(player.getUUID()), result.kind());
 				default -> Messages.returned(result.kind());
 			});
 		}
