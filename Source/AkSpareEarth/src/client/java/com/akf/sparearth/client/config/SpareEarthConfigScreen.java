@@ -151,6 +151,9 @@ public final class SpareEarthConfigScreen {
 				})
 				.controller(StringControllerBuilder::create)
 				.build());
+		other.option(intOption("themeChancePercent", "世代にテーマが付く確率（%）",
+				"資源ワールドを作り直すたびに、この確率で「険しい山」「広い大地」「遺跡」のどれかのテーマが付く。0 で付かない。付けるテーマは設定ファイルの themes で選べる。次の世代から反映される",
+				0, 100, defaults.themeChancePercent, () -> edit.themeChancePercent, v -> edit.themeChancePercent = v));
 		other.option(boolOption("allowPortals", "資源ワールドでポータルを使える",
 				"オフなら、資源ワールドのネザーポータル・エンドポータルに入っても移動しない",
 				defaults.allowPortals, () -> edit.allowPortals, v -> edit.allowPortals = v));

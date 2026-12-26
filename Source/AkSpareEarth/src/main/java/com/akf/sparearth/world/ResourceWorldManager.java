@@ -32,6 +32,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 資源ワールド・資源ネザー・資源エンドのライフサイクル（基本設計 5章、詳細設計 8章）。
@@ -196,7 +197,7 @@ public final class ResourceWorldManager {
 			try {
 				// 地形タイプは作ったときのもの（設定を変えても、今の世代はそのまま）
 				TerrainPresets.Resolved terrain = resolveTerrain(state.terrainPreset);
-				level = factory.create(server, dimension, terrain.stem(), state.seed, false);
+				level = factory.create(server, dimension, terrain.stem(), state.seed, state.theme() == WorldTheme.RUINS, false);
 				scheduler.onRestored();
 				AKSpareEarth.LOGGER.info("Reopened {} generation {} (seed={}, terrain={})", dimension.key().identifier(),
 						state.generation, state.seed, terrain.id());
@@ -256,7 +257,11 @@ public final class ResourceWorldManager {
 		}
 		SpareEarthConfig config = ConfigManager.get();
 		long seed = state.nextSeed != null ? state.nextSeed : SeedGenerator.next(state.seed);
-		TerrainPresets.Resolved terrain = resolveTerrain(config.terrainPreset);
+		WorldTheme theme = dimension == ResourceDimension.OVERWORLD ? WorldTheme.pick(config, ThreadLocalRandom.current()) : WorldTheme.NORMAL;
+		TerrainPresets.Resolved terrain = resolveTerrain(theme.terrain() != null ? theme.terrain() : config.terrainPreset);
+		if (theme.terrain() != null && !theme.terrain().equals(terrain.id().toString())) {
+			theme = WorldTheme.NORMAL;  // データパックで外されているなど、その地形が使えない
+		}
 		state.nextSeed = null;
 		state.generation++;
 		state.seed = seed;
@@ -268,11 +273,12 @@ public final class ResourceWorldManager {
 		state.expireAt = null;
 		state.stays.clear();
 		state.terrainPreset = dimension == ResourceDimension.OVERWORLD ? terrain.id().toString() : null;
+		state.theme = theme != WorldTheme.NORMAL ? theme.id() : null;
 		state.status = WorldStatus.ACTIVE;
 		state.setDirty();
 
 		try {
-			level = factory.create(server, dimension, terrain.stem(), seed, true);
+			level = factory.create(server, dimension, terrain.stem(), seed, theme == WorldTheme.RUINS, true);
 		} catch (RuntimeException e) {
 			state.status = WorldStatus.NONE;
 			state.setDirty();
@@ -280,11 +286,14 @@ public final class ResourceWorldManager {
 		}
 		scheduler.onCreated();
 
-		AKSpareEarth.LOGGER.info("{} generation {} created (seed={}, terrain={})", dimension.key().identifier(),
-				state.generation, seed, terrain.id());
+		AKSpareEarth.LOGGER.info("{} generation {} created (seed={}, terrain={}, theme={})", dimension.key().identifier(),
+				state.generation, seed, terrain.id(), theme.id());
 		broadcast(config.announceSeed
 				? Messages.createdWithSeed(displayName(), seed)
 				: Messages.created(displayName()));
+		if (theme != WorldTheme.NORMAL) {
+			broadcast(Messages.themeNotice(theme));
+		}
 		ApiBridge.created(this, level);
 		return level;
 	}

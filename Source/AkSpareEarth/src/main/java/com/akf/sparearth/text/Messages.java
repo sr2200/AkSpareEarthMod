@@ -4,6 +4,7 @@ import com.akf.sparearth.ModConstants;
 import com.akf.sparearth.player.ReturnKind;
 import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.world.ResourceWorldManager;
+import com.akf.sparearth.world.WorldTheme;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -289,6 +290,30 @@ public final class Messages {
 
 	public static MutableComponent infoTerrain(Component terrain) {
 		return t("info.terrain", "地形タイプ：%s", terrain);
+	}
+
+	// ---- 世代のテーマ（基本設計 4.5） ----
+
+	public static MutableComponent themeName(WorldTheme theme) {
+		return switch (theme) {
+			case NORMAL -> t("theme.normal", "平常");
+			case RUGGED -> t("theme.rugged", "険しい山の世代");
+			case VAST -> t("theme.vast", "広い大地の世代");
+			case RUINS -> t("theme.ruins", "遺跡の世代");
+		};
+	}
+
+	public static MutableComponent themeNotice(WorldTheme theme) {
+		return (switch (theme) {
+			case NORMAL -> t("theme_notice.normal", "今回は、いつもの世界です。");
+			case RUGGED -> t("theme_notice.rugged", "今回は「険しい山の世代」：とても高い山と深い谷が続きます。");
+			case VAST -> t("theme_notice.vast", "今回は「広い大地の世代」：1 つの土地がとても広く続きます。");
+			case RUINS -> t("theme_notice.ruins", "今回は「遺跡の世代」：村や遺跡などの構造物が、いつもの約 2 倍あります。");
+		}).withStyle(ChatFormatting.AQUA);
+	}
+
+	public static MutableComponent infoTheme(Component theme) {
+		return t("info.theme", "テーマ：%s", theme);
 	}
 
 	public static MutableComponent terrainUnusable(String id) {

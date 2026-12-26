@@ -12,9 +12,11 @@ import net.minecraft.world.level.Level;
  * @param name       世代の名前。世代が無ければ「資源ワールド」など
  * @param createdAt  作った日時（エポックミリ秒）
  * @param expiresAt  消える予定の日時（エポックミリ秒）。決まっていなければ 0
+ * @param theme      世代のテーマ：{@code normal}（平常）・{@code rugged}（険しい山）・{@code vast}（広い大地）・{@code ruins}（遺跡）。
+ *                   資源ワールドだけに付く。種類は増えることがあるので、知らない値は平常と同じに扱うこと
  */
 public record ResourceWorldInfo(ResourceWorldKind kind, ResourceKey<Level> dimension, boolean enabled, State state,
-								long generation, Component name, long createdAt, long expiresAt) {
+								long generation, Component name, long createdAt, long expiresAt, String theme) {
 	public enum State {
 		/** 世代が無い（次に誰かが入る時に作る）。 */
 		NONE,

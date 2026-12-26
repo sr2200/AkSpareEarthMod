@@ -155,6 +155,12 @@ class ConfigManagerTest {
 		assertEquals(d.netherWorldName, c.netherWorldName);
 		assertEquals(d.endWorldName, c.endWorldName);
 		assertEquals("minecraft:amplified", c.terrainPreset);
+
+		c.themes = java.util.List.of("Ruins", "no_such_theme", "ruins", "normal");
+		c.themeChancePercent = 101;
+		ConfigManager.validate(c);
+		assertEquals(java.util.List.of("ruins"), c.themes);
+		assertEquals(50, c.themeChancePercent);
 	}
 
 	@Test

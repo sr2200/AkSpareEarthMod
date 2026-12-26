@@ -7,6 +7,8 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 設定値（基本設計 9.2）。フィールド名がそのまま JSON のキーになる。
@@ -45,6 +47,10 @@ public final class SpareEarthConfig {
 	public String worldName = DEFAULT_WORLD_NAME;
 	/** 資源ワールドの地形タイプ（ワールドプリセットの ID。基本設計 4.3）。次の世代から反映する。 */
 	public String terrainPreset = DEFAULT_TERRAIN_PRESET;
+	/** 世代にテーマが付く確率（%。基本設計 4.5）。0 で付けない。 */
+	public int themeChancePercent = 50;
+	/** 付けるテーマ（WorldTheme の id）。同じ確率で選ぶ。 */
+	public List<String> themes = new ArrayList<>(DEFAULT_THEMES);
 
 	// ---- 資源ネザー（基本設計 9.2。資源ワールドとは別に管理する） ----
 
@@ -84,6 +90,7 @@ public final class SpareEarthConfig {
 	public static final String DEFAULT_PORTAL_COLOR = "#5DBB3F";
 	public static final String DEFAULT_NETHER_PORTAL_COLOR = "#E0522C";
 	public static final String DEFAULT_END_PORTAL_COLOR = "#DCD68C";
+	public static final List<String> DEFAULT_THEMES = List.of("rugged", "vast", "ruins");
 	public static final String DEFAULT_TERRAIN_PRESET = "minecraft:normal";
 	public static final String DEFAULT_WORLD_NAME = "資源ワールド 第 {n} 世代";
 	public static final String DEFAULT_NETHER_WORLD_NAME = "資源ネザー 第 {n} 世代";
@@ -211,6 +218,8 @@ public final class SpareEarthConfig {
 		c.portalColor = portalColor;
 		c.worldName = worldName;
 		c.terrainPreset = terrainPreset;
+		c.themeChancePercent = themeChancePercent;
+		c.themes = new ArrayList<>(themes);
 		c.netherEnabled = netherEnabled;
 		c.netherDeletionTiming = netherDeletionTiming;
 		c.netherEmptyGraceSeconds = netherEmptyGraceSeconds;
