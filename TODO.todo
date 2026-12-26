@@ -17,7 +17,7 @@ AK Trade Expansion との連携（26-12-21 に出した案。中身は AK Trade 
   ☐ 遊んで確かめる：世代のテーマ（出る割合 50%、険しい山で出現位置や移動に困らないか、遺跡が多すぎないか・重くないか） @test
   ✔ 鉱石が増えるテーマ（鉱脈・宝石。基本設計 4.5） @done(26-12-26 11:30)
   ☐ 遊んで確かめる：鉱脈・宝石の世代（鉱石が約 2 倍で楽しいか、多すぎないか） @test
-  ☐ 遊んでから決める：遠征の野営地（世代と一緒に消える市場） @spec
+  ✔ 遠征の野営地（世代と一緒に消える市場）：AK Trade Expansion の側に作った（その Mod の設計書 AB-24）。この Mod の変更は無し @done(26-12-26 12:20)
 
 確認待ち:
   ☐ JourneyMap の 26.4 用が出たら、gradle.properties の journeymap_version を上げ、build.gradle の localRuntime を戻して D41〜D44 を確かめる @test
