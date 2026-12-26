@@ -16,9 +16,11 @@ public interface WorldFactory {
 	 *
 	 * @param dimension 作る次元の種類（ディメンション ID とワールドボーダーの設定が決まる）
 	 * @param stem      ディメンションタイプと地形生成（TerrainPresets で作る）
+	 * @param dense     構造物を多くする（世代のテーマ「遺跡」。DenseStructures）
 	 * @param fresh     true なら新しい世代として作る（ワールドボーダーを設定する）。false なら保存済みの世代を開き直す
 	 */
-	ServerLevel create(MinecraftServer server, ResourceDimension dimension, LevelStem stem, long seed, boolean fresh);
+	ServerLevel create(MinecraftServer server, ResourceDimension dimension, LevelStem stem, long seed, boolean dense,
+					   boolean fresh);
 
 	/** 登録を外してアンロードする（チャンクは保存しない）。呼んでよい場所は create と同じ。 */
 	void unload(MinecraftServer server, ServerLevel level);

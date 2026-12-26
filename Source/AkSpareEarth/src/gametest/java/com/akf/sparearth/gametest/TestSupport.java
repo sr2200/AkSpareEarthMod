@@ -94,10 +94,11 @@ final class TestSupport {
 
 	/**
 	 * デフォルト値に overrides を上書きした設定ファイルを書き、/akspareearth reload で読み直す。
-	 * 前のテストの設定は残らない。
+	 * 前のテストの設定は残らない。世代のテーマは、overrides に無ければ付けない。
 	 */
 	static void writeConfig(TestServerContext server, Map<String, Object> overrides) {
 		JsonObject json = GSON.toJsonTree(new SpareEarthConfig()).getAsJsonObject();
+		json.addProperty("themeChancePercent", 0);  // テーマは確率で決まるので、確かめるテストだけが付ける
 		for (Map.Entry<String, Object> e : overrides.entrySet()) {
 			if (!json.has(e.getKey())) {
 				throw new AssertionError("Unknown config key: " + e.getKey());

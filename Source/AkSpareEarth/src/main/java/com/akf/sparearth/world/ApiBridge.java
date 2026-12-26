@@ -25,7 +25,8 @@ public final class ApiBridge {
 	public static ResourceWorldInfo info(ResourceWorldManager m) {
 		ResourceWorldState s = m.state();
 		return new ResourceWorldInfo(ResourceWorldKind.valueOf(m.dimension().name()), m.dimension().key(), m.enabled(),
-				state(s.status), s.generation, m.displayName(), s.createdAt, m.timing().isScheduled() ? s.deleteAt : 0);
+				state(s.status), s.generation, m.displayName(), s.createdAt, m.timing().isScheduled() ? s.deleteAt : 0,
+				s.theme().id());
 	}
 
 	static ResourceWorldInfo.State state(WorldStatus status) {

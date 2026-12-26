@@ -50,6 +50,7 @@ class ResourceWorldStateTest {
 		s.lastEntry.put(a, 123L);
 		s.customName = "採掘場";
 		s.terrainPreset = "minecraft:amplified";
+		s.theme = "rugged";
 		s.expireAt = 1_700_000_900_000L;
 		s.stays.put(a, new StayRecord(60_000, -5_000, 99L));
 
@@ -67,6 +68,7 @@ class ResourceWorldStateTest {
 		assertEquals(123L, r.lastEntry.get(a));
 		assertEquals("採掘場", r.customName);
 		assertEquals("minecraft:amplified", r.terrainPreset);
+		assertEquals("rugged", r.theme);
 		assertEquals(1_700_000_900_000L, r.expireAt);
 		assertEquals(new StayRecord(60_000, -5_000, 99L), r.stays.get(a));
 	}
@@ -95,6 +97,7 @@ class ResourceWorldStateTest {
 		assertNull(r.returnPortal);
 		assertNull(r.customName);
 		assertNull(r.terrainPreset);
+		assertEquals(com.akf.sparearth.world.WorldTheme.NORMAL, r.theme());
 		assertNull(r.expireAt);
 		assertTrue(r.stays.isEmpty());
 		assertTrue(r.pendingNotify.isEmpty());
@@ -110,6 +113,7 @@ class ResourceWorldStateTest {
 		assertFalse(tag.contains("returnPortal"));
 		assertFalse(tag.contains("customName"));
 		assertFalse(tag.contains("terrainPreset"));
+		assertFalse(tag.contains("theme"));
 		assertFalse(tag.contains("expireAt"));
 	}
 

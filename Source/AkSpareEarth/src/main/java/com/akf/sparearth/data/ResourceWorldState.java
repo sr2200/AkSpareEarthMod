@@ -14,6 +14,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jspecify.annotations.Nullable;
 
 import com.akf.sparearth.world.ResourceDimension;
+import com.akf.sparearth.world.WorldTheme;
 
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -47,7 +48,8 @@ public final class ResourceWorldState extends SavedData {
 			Codec.STRING.optionalFieldOf("terrainPreset").forGetter(s -> Optional.ofNullable(s.terrainPreset)),
 			Codec.LONG.optionalFieldOf("expireAt").forGetter(s -> Optional.ofNullable(s.expireAt)),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, StayRecord.CODEC).optionalFieldOf("stays", Map.of())
-					.forGetter(s -> s.stays)
+					.forGetter(s -> s.stays),
+			Codec.STRING.optionalFieldOf("theme").forGetter(s -> Optional.ofNullable(s.theme))
 	).apply(i, ResourceWorldState::new));
 
 	/** 次元ごとの保存先。資源ワールドは state.dat（前の版と同じ）、資源ネザーは nether_state.dat。 */
@@ -95,6 +97,9 @@ public final class ResourceWorldState extends SavedData {
 	/** 今の世代で使った滞在時間（詳細設計 7.8）。世代を作るときに消す。 */
 	public final Map<UUID, StayRecord> stays;
 
+	/** 今の世代のテーマ（WorldTheme の id。基本設計 4.5）。平常・前の版の世代・資源ネザー・資源エンドは null。 */
+	public @Nullable String theme;
+
 	public ResourceWorldState() {
 		this.pendingNotify = new HashMap<>();
 		this.entryPoints = new HashMap<>();
@@ -106,7 +111,7 @@ public final class ResourceWorldState extends SavedData {
 							   Optional<Long> nextSeed, Optional<BlockPos> spawnPos, Optional<BlockPos> returnPortal,
 							   Map<UUID, ReturnKind> pendingNotify, Map<UUID, EntryPoint> entryPoints,
 							   Map<UUID, Long> lastEntry, Optional<String> customName, Optional<String> terrainPreset,
-							   Optional<Long> expireAt, Map<UUID, StayRecord> stays) {
+							   Optional<Long> expireAt, Map<UUID, StayRecord> stays, Optional<String> theme) {
 		this.generation = generation;
 		this.status = status;
 		this.seed = seed;
@@ -122,6 +127,13 @@ public final class ResourceWorldState extends SavedData {
 		this.terrainPreset = terrainPreset.orElse(null);
 		this.expireAt = expireAt.orElse(null);
 		this.stays = new HashMap<>(stays);
+		this.theme = theme.orElse(null);
+	}
+
+	/** 今の世代のテーマ。無い・知らない名前なら平常。 */
+	public WorldTheme theme() {
+		WorldTheme t = WorldTheme.byId(theme);
+		return t != null ? t : WorldTheme.NORMAL;
 	}
 
 	public static ResourceWorldState get(MinecraftServer server, ResourceDimension dimension) {

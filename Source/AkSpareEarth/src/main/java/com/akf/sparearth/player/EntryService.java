@@ -12,6 +12,7 @@ import com.akf.sparearth.world.EndSpawnFinder;
 import com.akf.sparearth.world.NetherSpawnFinder;
 import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.world.ResourceWorldManager;
+import com.akf.sparearth.world.WorldTheme;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.PlayerSpawnFinder;
@@ -58,6 +59,8 @@ public final class EntryService {
 	private static final int END_SPREAD_SEARCH_RADIUS = 32;
 	/** 出現位置をずらすとき、ワールドボーダーから離す距離。 */
 	private static final double SPREAD_BORDER_MARGIN = 32;
+	/** 作ってすぐは、作成の知らせと一緒にテーマも出ているので、入った時には出さない。 */
+	private static final long THEME_NOTICE_AFTER_MS = 60_000;
 
 	private final ResourceWorldManager manager;
 	/** 入場の準備中の人（二重に受け付けないため）。 */
@@ -303,6 +306,9 @@ public final class EntryService {
 		// 帰還用ポータルの中に出るので、一度ポータルから出るまで反応しないようにする
 		player.setPortalCooldown();
 		player.sendSystemMessage(Messages.enterNotice(manager.displayName()));
+		if (state.theme() != WorldTheme.NORMAL && System.currentTimeMillis() - state.createdAt > THEME_NOTICE_AFTER_MS) {
+			player.sendSystemMessage(Messages.themeNotice(state.theme()));
+		}
 		if (spread && state.returnPortal != null) {
 			BlockPos portal = state.returnPortal;
 			player.sendSystemMessage(Messages.returnPortalHintAt(portal.getX(), portal.getY(), portal.getZ()));

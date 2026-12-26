@@ -182,6 +182,7 @@ public final class SpareEarthCommand {
 			if (dimension == ResourceDimension.OVERWORLD) {
 				Component terrain = TerrainPresets.displayName(state.terrainPreset);
 				source.sendSuccess(() -> Messages.infoTerrain(terrain), false);
+				source.sendSuccess(() -> Messages.infoTheme(Messages.themeName(state.theme())), false);
 			}
 			source.sendSuccess(() -> Messages.infoNextDelete(nextDeletion(manager, settings)), false);
 			ServerLevel level = manager.level();

@@ -2,6 +2,7 @@ package com.akf.sparearth.config;
 
 import com.akf.sparearth.AKSpareEarth;
 import com.akf.sparearth.ModConstants;
+import com.akf.sparearth.world.WorldTheme;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -17,6 +18,8 @@ import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /** 設定ファイル config/ak_spare_earth.json の読み書きと値のチェック（詳細設計 11章）。 */
 public final class ConfigManager {
@@ -144,6 +147,8 @@ public final class ConfigManager {
 			preset = d.terrainPreset;
 		}
 		c.terrainPreset = preset;
+		c.themeChancePercent = range("themeChancePercent", c.themeChancePercent, 0, 100, d.themeChancePercent);
+		c.themes = themes(c.themes);
 
 		// 資源ネザー（範囲は資源ワールドの同じ項目と同じ）
 		if (c.netherDeletionTiming == null) {
@@ -176,6 +181,20 @@ public final class ConfigManager {
 		c.endStayLimitMinutes = range("endStayLimitMinutes", c.endStayLimitMinutes, 0, 1440, d.endStayLimitMinutes);
 		c.endWorldName = name("endWorldName", c.endWorldName, d.endWorldName);
 		c.endPortalColor = color("endPortalColor", c.endPortalColor, d.endPortalColor);
+	}
+
+	/** 知らないテーマの名前を外す。空ならどのテーマも付かない。 */
+	private static List<String> themes(List<String> values) {
+		List<String> valid = new ArrayList<>();
+		for (String value : values) {
+			WorldTheme theme = WorldTheme.byId(value);
+			if (theme == null || theme == WorldTheme.NORMAL) {
+				AKSpareEarth.LOGGER.warn("Config 'themes' has an unknown theme: {}. Ignored.", value);
+			} else if (!valid.contains(theme.id())) {
+				valid.add(theme.id());
+			}
+		}
+		return valid;
 	}
 
 	private static String time(String key, String value, String def) {

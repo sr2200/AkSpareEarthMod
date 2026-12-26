@@ -171,6 +171,8 @@ class SpareEarthConfigTest {
 			} else if (t == DeletionTiming.class) {
 				DeletionTiming d = (DeletionTiming) f.get(defaults);
 				f.set(original, DeletionTiming.values()[(d.ordinal() + 1) % DeletionTiming.values().length]);
+			} else if (t == java.util.List.class) {
+				f.set(original, java.util.List.of("changed-" + f.getName()));
 			} else {
 				fail("テストが知らない型の項目: " + f.getName() + " (" + t + ")");
 			}
