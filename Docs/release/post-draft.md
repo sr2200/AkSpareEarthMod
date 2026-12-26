@@ -167,7 +167,7 @@ D . . D      いちばん小さい形で、ネザライトブロック 4・ダ�
 | `disableJourneyMap` | `true` | 資源ワールドで JourneyMap の地図・ミニマップを使えなくする |
 | `worldName` | `"資源ワールド 第 {n} 世代"` | 資源ワールドの名前（`{n}` は世代の番号） |
 | `terrainPreset` | `"minecraft:normal"` | 地形の種類（`minecraft:amplified`・`minecraft:large_biomes` など。次の世代から） |
-| `themeChancePercent`・`themes` | `50`・3種類 | 世代にテーマ（険しい山・広い大地・遺跡）が付く確率（%）と、その種類 |
+| `themeChancePercent`・`themes` | `50`・5種類 | 世代にテーマ（険しい山・広い大地・遺跡・鉱脈・宝石）が付く確率（%）と、その種類 |
 | `portalColor` | `"#5DBB3F"` | 入場用ポータルの色（自分の画面だけ） |
 | `netherEnabled`・`endEnabled` | `true` | 資源ネザー・資源エンドを使うか |
 

@@ -4,7 +4,7 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * ServerLevelMixin で ServerLevel に実装させるインターフェース（詳細設計 4.3・4.4）。
- * 資源ワールドのシード値と「破棄中」フラグを、ServerLevel のインスタンスごとに持つ。
+ * 資源ワールドのシード値・テーマと「破棄中」フラグを、ServerLevel のインスタンスごとに持つ。
  */
 public interface ResourceLevelExtension {
 	/**
@@ -20,6 +20,11 @@ public interface ResourceLevelExtension {
 	boolean akse$isDiscarding();
 
 	void akse$setDiscarding(boolean discarding);
+
+	/** 世代のテーマ。資源ワールド以外は平常。チャンクを生成するスレッドからも読む。 */
+	WorldTheme akse$theme();
+
+	void akse$setTheme(WorldTheme theme);
 
 	static ResourceLevelExtension of(ServerLevel level) {
 		return (ResourceLevelExtension) level;

@@ -2,6 +2,7 @@ package com.akf.sparearth.mixin;
 
 import com.akf.sparearth.world.ResourceLevelExtension;
 import com.akf.sparearth.world.UnloadContext;
+import com.akf.sparearth.world.WorldTheme;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -31,6 +32,20 @@ public abstract class ServerLevelMixin implements ResourceLevelExtension {
 
 	@Unique
 	private volatile boolean akse$discarding;
+
+	/** 世代のテーマ（VanillaWorldFactory が、チャンクを生成する前に入れる）。 */
+	@Unique
+	private volatile WorldTheme akse$theme = WorldTheme.NORMAL;
+
+	@Override
+	public WorldTheme akse$theme() {
+		return akse$theme;
+	}
+
+	@Override
+	public void akse$setTheme(WorldTheme theme) {
+		akse$theme = theme;
+	}
 
 	@Override
 	public Long akse$resourceSeed() {

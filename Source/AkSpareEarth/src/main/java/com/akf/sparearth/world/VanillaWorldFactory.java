@@ -20,7 +20,7 @@ import java.util.List;
 public final class VanillaWorldFactory implements WorldFactory {
 	@Override
 	public ServerLevel create(MinecraftServer server, ResourceDimension dimension, LevelStem stem, long seed,
-							  boolean dense, boolean fresh) {
+							  WorldTheme theme, boolean fresh) {
 		if (!server.isSameThread()) {
 			throw new IllegalStateException("WorldFactory.create must be called on the server thread");
 		}
@@ -35,7 +35,7 @@ public final class VanillaWorldFactory implements WorldFactory {
 
 		ServerLevel level;
 		ResourceLevelExtension.PENDING_SEED.set(seed);
-		DenseStructures.PENDING.set(dense);
+		DenseStructures.PENDING.set(theme == WorldTheme.RUINS);
 		try {
 			level = new ServerLevel(
 					server,
@@ -51,6 +51,7 @@ public final class VanillaWorldFactory implements WorldFactory {
 			DenseStructures.PENDING.remove();
 		}
 
+		ResourceLevelExtension.of(level).akse$setTheme(theme);
 		accessor.akse$getLevels().put(key, level);
 
 		WorldBorder border = level.getWorldBorder();
