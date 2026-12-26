@@ -25,8 +25,10 @@ class WorldThemeTest {
 	void halfOrdinaryAndTheRestEven() {
 		Map<WorldTheme, Integer> counts = pick(new SpareEarthConfig());
 		assertEquals(1500, counts.get(WorldTheme.NORMAL), 120);
-		for (WorldTheme t : List.of(WorldTheme.RUGGED, WorldTheme.VAST, WorldTheme.RUINS)) {
-			assertEquals(500, counts.get(t), 100, t.id());
+		for (WorldTheme t : WorldTheme.values()) {
+			if (t != WorldTheme.NORMAL) {
+				assertEquals(300, counts.get(t), 70, t.id());
+			}
 		}
 	}
 
@@ -47,7 +49,7 @@ class WorldThemeTest {
 		SpareEarthConfig c = new SpareEarthConfig();
 		c.themeChancePercent = 100;
 		c.terrainPreset = "minecraft:amplified";
-		assertEquals(Map.of(WorldTheme.RUINS, 3000), pick(c));
+		assertEquals(java.util.Set.of(WorldTheme.RUINS, WorldTheme.VEINS, WorldTheme.GEMS), pick(c).keySet());
 	}
 
 	@Test
@@ -56,6 +58,8 @@ class WorldThemeTest {
 		assertEquals("rugged", WorldTheme.RUGGED.id());
 		assertEquals("vast", WorldTheme.VAST.id());
 		assertEquals("ruins", WorldTheme.RUINS.id());
+		assertEquals("veins", WorldTheme.VEINS.id());
+		assertEquals("gems", WorldTheme.GEMS.id());
 		assertEquals(WorldTheme.RUINS, WorldTheme.byId(" Ruins "));
 		assertNull(WorldTheme.byId("no_such_theme"));
 		assertNull(WorldTheme.byId(null));

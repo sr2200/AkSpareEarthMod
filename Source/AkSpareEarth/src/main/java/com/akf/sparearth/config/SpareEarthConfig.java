@@ -90,7 +90,7 @@ public final class SpareEarthConfig {
 	public static final String DEFAULT_PORTAL_COLOR = "#5DBB3F";
 	public static final String DEFAULT_NETHER_PORTAL_COLOR = "#E0522C";
 	public static final String DEFAULT_END_PORTAL_COLOR = "#DCD68C";
-	public static final List<String> DEFAULT_THEMES = List.of("rugged", "vast", "ruins");
+	public static final List<String> DEFAULT_THEMES = List.of("rugged", "vast", "ruins", "veins", "gems");
 	public static final String DEFAULT_TERRAIN_PRESET = "minecraft:normal";
 	public static final String DEFAULT_WORLD_NAME = "資源ワールド 第 {n} 世代";
 	public static final String DEFAULT_NETHER_WORLD_NAME = "資源ネザー 第 {n} 世代";

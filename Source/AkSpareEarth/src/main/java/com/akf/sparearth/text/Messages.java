@@ -300,6 +300,8 @@ public final class Messages {
 			case RUGGED -> t("theme.rugged", "険しい山の世代");
 			case VAST -> t("theme.vast", "広い大地の世代");
 			case RUINS -> t("theme.ruins", "遺跡の世代");
+			case VEINS -> t("theme.veins", "鉱脈の世代");
+			case GEMS -> t("theme.gems", "宝石の世代");
 		};
 	}
 
@@ -309,6 +311,8 @@ public final class Messages {
 			case RUGGED -> t("theme_notice.rugged", "今回は「険しい山の世代」：とても高い山と深い谷が続きます。");
 			case VAST -> t("theme_notice.vast", "今回は「広い大地の世代」：1 つの土地がとても広く続きます。");
 			case RUINS -> t("theme_notice.ruins", "今回は「遺跡の世代」：村や遺跡などの構造物が、いつもの約 2 倍あります。");
+			case VEINS -> t("theme_notice.veins", "今回は「鉱脈の世代」：石炭・鉄・銅・金の鉱石が、いつもの約 2 倍あります。");
+			case GEMS -> t("theme_notice.gems", "今回は「宝石の世代」：ダイヤモンド・エメラルド・ラピスラズリ・レッドストーンの鉱石が、いつもの約 2 倍あります。");
 		}).withStyle(ChatFormatting.AQUA);
 	}
 

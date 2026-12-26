@@ -197,7 +197,7 @@ public final class ResourceWorldManager {
 			try {
 				// 地形タイプは作ったときのもの（設定を変えても、今の世代はそのまま）
 				TerrainPresets.Resolved terrain = resolveTerrain(state.terrainPreset);
-				level = factory.create(server, dimension, terrain.stem(), state.seed, state.theme() == WorldTheme.RUINS, false);
+				level = factory.create(server, dimension, terrain.stem(), state.seed, state.theme(), false);
 				scheduler.onRestored();
 				AKSpareEarth.LOGGER.info("Reopened {} generation {} (seed={}, terrain={})", dimension.key().identifier(),
 						state.generation, state.seed, terrain.id());
@@ -278,7 +278,7 @@ public final class ResourceWorldManager {
 		state.setDirty();
 
 		try {
-			level = factory.create(server, dimension, terrain.stem(), seed, theme == WorldTheme.RUINS, true);
+			level = factory.create(server, dimension, terrain.stem(), seed, theme, true);
 		} catch (RuntimeException e) {
 			state.status = WorldStatus.NONE;
 			state.setDirty();

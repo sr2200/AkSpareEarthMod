@@ -20,7 +20,11 @@ public enum WorldTheme {
 	/** 広い大地（大きなバイオーム）。 */
 	VAST("minecraft:large_biomes"),
 	/** 遺跡（構造物が多い。DenseStructures）。 */
-	RUINS(null);
+	RUINS(null),
+	/** 鉱脈（石炭・鉄・銅・金の鉱石が多い。RichOres）。 */
+	VEINS(null),
+	/** 宝石（ダイヤモンド・エメラルド・ラピスラズリ・レッドストーンの鉱石が多い。RichOres）。 */
+	GEMS(null);
 
 	/** 使う地形タイプ。null なら設定 terrainPreset のまま。 */
 	private final @Nullable String terrain;
