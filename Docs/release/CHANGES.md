@@ -9,6 +9,18 @@
 
 ## 未リリース
 
+### 追加
+
+- 今の世代だけの寿命を決めるコマンド `/akspareearth lifetime [nether|end] <分>`（`default` で設定どおりに戻す。権限 2）
+- その人がいられる時間を延ばす・縮めるコマンド `/akspareearth stay [nether|end] <プレイヤー> <±分>`（権限 2）
+- AK Trade Expansion と一緒に使うと、資源ワールドへの遠征ができるようになりました（遠征の依頼・発見の報酬・遠征の許可証。対応した版の AK Trade Expansion が要ります）
+- ほかの Mod から使うための API
+
+### 変更
+
+- 資源ワールド・資源ネザー・資源エンドは、作ってから **1 日**（実時間）残るようになりました。それまでは何回でも入り直せて、死んで落とした物も取りに戻れます（設定 `deletionTiming`・`netherDeletionTiming`・`endDeletionTiming` の既定を `ON_EMPTY` から `INTERVAL` に）。前から使っている設定ファイルの値は変わりません。前のように「全員出たら消える」がよければ `ON_EMPTY` にしてください
+- 滞在時間は、同じ世代に入り直すと続きから数えるようになりました。外にいる間に、同じだけ回復します（設定 `stayCarryOver`・`stayRecoveryPercent`。`stayCarryOver` を `false` にすると前と同じ）
+
 ## 0.1.0（2026-12-12）
 
 初公開

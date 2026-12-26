@@ -117,7 +117,7 @@ public class NetherRulesGameTest implements FabricClientGameTest {
 			// ---- T81（滞在時間）：netherStayLimitMinutes = 1 で、時間切れになると入場した場所に戻る ----
 			// 資源ワールドの stayLimitMinutes は効かない（0 = 無制限にしておく）
 			writeConfig(server, Map.of("deletionTiming", "MANUAL", "netherDeletionTiming", "MANUAL",
-					"stayLimitMinutes", 0, "netherStayLimitMinutes", 1));
+					"stayLimitMinutes", 0, "netherStayLimitMinutes", 1, "stayCarryOver", false));
 			clearMessages();
 			enterNetherFrom(ctx, server);
 			long remaining = server.computeOnServer(s -> netherManager(s).stayTimer().remainingMs(player(s)));

@@ -91,11 +91,17 @@ public final class SpareEarthConfigScreen {
 
 		// ---- 入場・滞在時間 ----
 		entry.option(intOption("stayLimitMinutes", "滞在時間の制限（分）",
-				"資源ワールドに一度に滞在できる時間（分、実時間）。過ぎると帰還ポイントへ戻される。0 で制限しない",
+				"資源ワールドの 1 つの世代に滞在できる時間（分、実時間）。過ぎると帰還ポイントへ戻される。0 で制限しない",
 				0, 1440, defaults.stayLimitMinutes, () -> edit.stayLimitMinutes, v -> edit.stayLimitMinutes = v));
 		entry.option(boolOption("stayLimitExemptAdmins", "管理者・スペクテイターは滞在時間を制限しない",
 				"権限レベル 2 以上の人（ソロプレイでは自分）と、スペクテイターモードの人を滞在時間の制限から外す",
 				defaults.stayLimitExemptAdmins, () -> edit.stayLimitExemptAdmins, v -> edit.stayLimitExemptAdmins = v));
+		entry.option(boolOption("stayCarryOver", "使った滞在時間を持ち越す",
+				"同じ世代に入り直したとき、残りの滞在時間から続ける。オフなら入るたびに最初から数える。資源ネザー・資源エンドにも効く",
+				defaults.stayCarryOver, () -> edit.stayCarryOver, v -> edit.stayCarryOver = v));
+		entry.option(intOption("stayRecoveryPercent", "外にいる間に滞在時間が回復する割合（%）",
+				"持ち越すとき、外にいる時間のこの割合だけ残りの滞在時間が戻る。100 で外の 1 分につき 1 分、0 で次の世代まで戻らない",
+				0, 10000, defaults.stayRecoveryPercent, () -> edit.stayRecoveryPercent, v -> edit.stayRecoveryPercent = v));
 		entry.option(intOption("enterCooldownSeconds", "入場のクールダウン（秒）",
 				"一度入場してから次に入場できるまでの秒数",
 				0, 86400, defaults.enterCooldownSeconds, () -> edit.enterCooldownSeconds, v -> edit.enterCooldownSeconds = v));

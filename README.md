@@ -26,7 +26,7 @@
 | 毎回違うシード値 | 作るたびに新しいシード値にする。現世のシード値は使わない |
 | 使い捨て | 削除タイミングを設定で選べる（下の表） |
 | 強制転送 | 資源ワールドでログオフ・ワールドを閉じた・クラッシュしたときは、次のログインで帰還ポイントにいるようにする |
-| 滞在時間の制限 | 入ってから 90 分（実時間）で帰還ポイントへ戻す。残り時間はボスバーで表示する |
+| 滞在時間の制限 | 90 分（実時間）で帰還ポイントへ戻す。残り時間はボスバーで表示する。同じ世代に入り直すと続きから数え、外にいる間に同じだけ回復する |
 | 入場用ポータル | ネザーポータルの枠の素材違いで資源ワールドに入れる |
 | 帰還用ポータル | 資源ワールドの出現位置に自動で作る。壊せない |
 | 資源ネザー | ディメンション `ak_spare_earth:resource_nether`。標準のネザーの地形。世代・シード値・削除タイミングは資源ワールドとは別に管理する（設定は `nether` で始まる項目） |
@@ -39,9 +39,9 @@
 
 | 値 | 削除するタイミング |
 | --- | --- |
-| `ON_EMPTY`（デフォルト） | 全員いなくなってから 60 秒後（最後の 1 人が出たときに予告する） |
+| `INTERVAL`（デフォルト） | 作ってから決まった時間（1 日）が経ったとき。それまでは何回でも入り直せる |
+| `ON_EMPTY` | 全員いなくなってから 60 秒後（最後の 1 人が出たときに予告する）。一回ごとの使い捨てにしたいとき |
 | `ON_SERVER_STOP` | サーバー停止時（ソロプレイではワールドを閉じたとき） |
-| `INTERVAL` | 作ってから決まった時間（分）が経ったとき |
 | `DAILY` | 毎日決まった時刻 |
 | `MANUAL` | `/akspareearth reset` を実行したときだけ |
 
@@ -104,9 +104,11 @@ P . . P
 | `/akspareearth reset [seed]` | 2 | 今の資源ワールドを削除して作り直す。シード値を指定できる |
 | `/akspareearth reset cancel` | 2 | 削除の予告中なら、削除を取り消す |
 | `/akspareearth name [名前]` | 2 | 今の世代に名前を付ける（メッセージ・ボスバーに出る）。名前を省くと `worldName` の書式に戻す |
+| `/akspareearth lifetime <分>` | 2 | 今の世代を、今からその分数のあとに消す（設定より優先）。`lifetime default` で設定どおりに戻す |
+| `/akspareearth stay <プレイヤー> <±分>` | 2 | その人が今の世代にいられる時間を延ばす・縮める |
 | `/akspareearth reload` | 2 | 設定ファイルを読み直す |
 
-資源ネザーを対象にするときは `nether` を付ける：`enter nether`・`info nether`・`reset nether [seed]`・`reset nether cancel`・`name nether [名前]`。資源エンドは `end` を付ける（`enter end` など）。`leave` はどこにいても使える。
+資源ネザーを対象にするときは `nether` を付ける：`enter nether`・`info nether`・`reset nether [seed]`・`reset nether cancel`・`name nether [名前]`・`lifetime nether <分>`・`stay nether <プレイヤー> <±分>`。資源エンドは `end` を付ける（`enter end` など）。`leave` はどこにいても使える。
 
 ## 設定
 
@@ -114,7 +116,7 @@ P . . P
 
 | キー | デフォルト | 説明 |
 | --- | --- | --- |
-| `deletionTiming` | `ON_EMPTY` | 削除タイミング |
+| `deletionTiming` | `INTERVAL` | 削除タイミング |
 | `emptyGraceSeconds` | `60` | `ON_EMPTY` で、全員いなくなってから削除するまでの秒数 |
 | `intervalMinutes` | `1440` | `INTERVAL` のときのリセット間隔（分） |
 | `dailyResetTime` | `"04:00"` | `DAILY` のときのリセット時刻（HH:mm） |
@@ -128,6 +130,8 @@ P . . P
 | `enterCooldownSeconds` | `0` | 入場のクールダウン（秒） |
 | `stayLimitMinutes` | `90` | 一度に滞在できる時間（分、実時間）。0 で制限しない |
 | `stayLimitExemptAdmins` | `false` | 管理者とスペクテイターを滞在時間の制限から外すか |
+| `stayCarryOver` | `true` | 同じ世代に入り直した時、使った時間の続きから数えるか。`false` なら 0 から |
+| `stayRecoveryPercent` | `100` | 外にいる 1 分で、使った滞在時間が戻る割合（%）。0 で戻らない |
 | `announceSeed` | `false` | 世代を作ったときにシード値をチャットに出すか |
 | `sleepSkipsNight` | `true` | 資源ワールドで 1 人でも寝たら朝にするか |
 | `disableJourneyMap` | `true` | 資源ワールドで JourneyMap の地図・ミニマップを使えなくするか |
@@ -143,10 +147,16 @@ P . . P
 | `endWorldName` | `"資源エンド 第 {n} 世代"` | 資源エンドの名前 |
 | `endPortalColor` | `"#DCD68C"` | 資源エンド用の入場用ポータルの色。クライアント側の設定 |
 
-- 上の表のうち `nether`・`end` で始まらない項目は資源ワールド用。ただし `allowSetRespawnInResourceWorld`・`allowPortals`・`enterPermissionLevel`・`enterCooldownSeconds`・`stayLimitExemptAdmins`・`announceSeed`・`disableJourneyMap` は資源ネザー・資源エンドにも効く。
+- 上の表のうち `nether`・`end` で始まらない項目は資源ワールド用。ただし `allowSetRespawnInResourceWorld`・`allowPortals`・`enterPermissionLevel`・`enterCooldownSeconds`・`stayLimitExemptAdmins`・`stayCarryOver`・`stayRecoveryPercent`・`announceSeed`・`disableJourneyMap` は資源ネザー・資源エンドにも効く。
 
 - メッセージ・設定画面は日本語と英語（クライアントの言語に合わせる）。本 Mod を入れていないクライアントでは日本語で出る。
 - 本 Mod を入れていないクライアントでは、ポータルはネザーポータルと同じ紫で見える。
+
+## AK Trade Expansion と一緒に使う
+
+[AK Trade Expansion](https://github.com/sr2200/AkTradeExpansionMod)（コインと屋台の経済の Mod）を一緒に入れると、資源ワールドへの**遠征**ができる：市場に出る遠征の依頼、世代ごとの発見の報酬、滞在時間を延ばす「遠征の許可証」。資源ワールドには市場ができない。どちらの Mod も、1 つだけでも遊べる。
+
+ほかの Mod から使うための API（パッケージ `com.akf.sparearth.api`）もある（[詳細設計書](Docs/詳細設計書.md) 16章。Release の `-api.jar`）。
 
 ## 開発
 
@@ -158,7 +168,7 @@ build.bat                    # ビルド（版は上げない。開発中の版 
 release.bat minor            # 公開用のビルド（patch / minor / major で版を上げる。配布用の zip も build/distributions/ に作る）
 ./gradlew runClient          # 開発用クライアントで起動
 ./gradlew runServer          # 開発用サーバーで起動
-./gradlew runClientGameTest  # 自動テスト（画面付きで 5 分ほど）
+./gradlew runClientGameTest  # 自動テスト（画面付きで 6〜7 分）
 ```
 
 - 版は `1.2.0+26.4` の形（大.中.小 + Minecraft の版）。小は直しだけ、中は機能を足した・変えた、大は保存データや設定の形が変わる。`gradle.properties` の `version` は最後に公開した版で、`release.bat` だけが書きかえる。

@@ -16,8 +16,10 @@ import com.akf.sparearth.world.TerrainPresets;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.LongArgument;
 import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
@@ -61,6 +63,10 @@ public final class SpareEarthCommand {
 						SpareEarthCommand::resetNode))
 				.then(withDimensions(Commands.literal("name").requires(SpareEarthPermissions.require(SpareEarthPermissions::isAdmin)),
 						SpareEarthCommand::nameNode))
+				.then(withDimensions(Commands.literal("lifetime").requires(SpareEarthPermissions.require(SpareEarthPermissions::isAdmin)),
+						SpareEarthCommand::lifetimeNode))
+				.then(withDimensions(Commands.literal("stay").requires(SpareEarthPermissions.require(SpareEarthPermissions::isAdmin)),
+						SpareEarthCommand::stayNode))
 				.then(Commands.literal("reload")
 						.requires(SpareEarthPermissions.require(SpareEarthPermissions::isAdmin))
 						.executes(SpareEarthCommand::reload)));
@@ -100,6 +106,19 @@ public final class SpareEarthCommand {
 		node.executes(ctx -> rename(ctx, d, null))
 				.then(Commands.argument("name", StringArgument.greedyString())
 						.executes(ctx -> rename(ctx, d, StringArgument.getString(ctx, "name"))));
+	}
+
+	private static void lifetimeNode(LiteralArgumentBuilder<CommandSourceStack> node, ResourceDimension d) {
+		node.then(Commands.literal("default")
+						.executes(ctx -> lifetime(ctx, d, null)))
+				.then(Commands.argument("minutes", LongArgument.longArg(1, 525600))
+						.executes(ctx -> lifetime(ctx, d, LongArgument.getLong(ctx, "minutes"))));
+	}
+
+	private static void stayNode(LiteralArgumentBuilder<CommandSourceStack> node, ResourceDimension d) {
+		node.then(Commands.argument("player", EntityArgument.player())
+				.then(Commands.argument("minutes", LongArgument.longArg(-1440, 1440))
+						.executes(ctx -> stay(ctx, d))));
 	}
 
 	private static ResourceWorldManager manager(CommandSourceStack source, ResourceDimension dimension) {
@@ -164,7 +183,7 @@ public final class SpareEarthCommand {
 				Component terrain = TerrainPresets.displayName(state.terrainPreset);
 				source.sendSuccess(() -> Messages.infoTerrain(terrain), false);
 			}
-			source.sendSuccess(() -> Messages.infoNextDelete(nextDeletion(state, settings)), false);
+			source.sendSuccess(() -> Messages.infoNextDelete(nextDeletion(manager, settings)), false);
 			ServerLevel level = manager.level();
 			int count = level != null ? level.players().size() : 0;
 			source.sendSuccess(() -> Messages.infoPlayers(count), false);
@@ -187,12 +206,12 @@ public final class SpareEarthCommand {
 		return 1;
 	}
 
-	private static Component nextDeletion(ResourceWorldState state, DimensionSettings settings) {
-		return switch (settings.deletionTiming()) {
+	private static Component nextDeletion(ResourceWorldManager manager, DimensionSettings settings) {
+		return switch (manager.timing()) {
 			case ON_EMPTY -> Messages.infoWhenEmpty(settings.emptyGraceSeconds());
 			case ON_SERVER_STOP -> Messages.infoWhenStop();
 			case MANUAL -> Messages.infoManual();
-			case INTERVAL, DAILY -> Component.literal(formatTime(state.deleteAt));
+			case INTERVAL, DAILY -> Component.literal(formatTime(manager.state().deleteAt));
 		};
 	}
 
@@ -282,6 +301,43 @@ public final class SpareEarthCommand {
 			Component current = manager.displayName();
 			source.sendSuccess(() -> Messages.renameCleared(current), true);
 		}
+		return 1;
+	}
+
+	/** 今の世代を、今から minutes 分後に消すことにする。null なら設定どおりに戻す（基本設計 7.2）。 */
+	private static int lifetime(CommandContext<CommandSourceStack> ctx, ResourceDimension dimension, Long minutes) {
+		CommandSourceStack source = ctx.getSource();
+		ResourceWorldManager manager = manager(source, dimension);
+		if (manager == null) {
+			return 0;
+		}
+		if (!manager.setExpiry(minutes == null ? null : System.currentTimeMillis() + minutes * 60_000L)) {
+			source.sendFailure(manager.status() == WorldStatus.DELETING
+					? Messages.resetDeleting(manager.displayName())
+					: Messages.resetNoWorld(manager.genericName()));
+			return 0;
+		}
+		Component name = manager.displayName();
+		if (minutes == null) {
+			source.sendSuccess(() -> Messages.lifetimeCleared(name), true);
+		} else {
+			String time = formatTime(manager.state().deleteAt);
+			source.sendSuccess(() -> Messages.lifetimeSet(name, time), true);
+		}
+		return 1;
+	}
+
+	/** 今の世代の滞在時間を、その人だけ延ばす・縮める（基本設計 8.6）。 */
+	private static int stay(CommandContext<CommandSourceStack> ctx, ResourceDimension dimension) throws CommandSyntaxException {
+		CommandSourceStack source = ctx.getSource();
+		ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+		ResourceWorldManager manager = manager(source, dimension);
+		if (manager == null || !manager.stayTimer().extend(player, LongArgument.getLong(ctx, "minutes") * 60_000L)) {
+			source.sendFailure(Messages.stayNotLimited(Messages.nameOf(dimension)));
+			return 0;
+		}
+		String left = Messages.formatDuration((Math.max(0, manager.stayTimer().availableMs(player)) + 999) / 1000);
+		source.sendSuccess(() -> Messages.stayExtended(player.getDisplayName(), manager.displayName(), left), true);
 		return 1;
 	}
 

@@ -133,6 +133,7 @@ public final class ConfigManager {
 		c.enterPermissionLevel = range("enterPermissionLevel", c.enterPermissionLevel, 0, 4, d.enterPermissionLevel);
 		c.enterCooldownSeconds = range("enterCooldownSeconds", c.enterCooldownSeconds, 0, 86400, d.enterCooldownSeconds);
 		c.stayLimitMinutes = range("stayLimitMinutes", c.stayLimitMinutes, 0, 1440, d.stayLimitMinutes);
+		c.stayRecoveryPercent = range("stayRecoveryPercent", c.stayRecoveryPercent, 0, 10000, d.stayRecoveryPercent);
 		c.spawnSpreadRadius = range("spawnSpreadRadius", c.spawnSpreadRadius, 0, 10000, d.spawnSpreadRadius);
 		c.portalColor = color("portalColor", c.portalColor, d.portalColor);
 		c.worldName = name("worldName", c.worldName, d.worldName);

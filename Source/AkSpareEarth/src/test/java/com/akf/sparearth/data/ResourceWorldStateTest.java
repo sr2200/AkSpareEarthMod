@@ -3,6 +3,7 @@ package com.akf.sparearth.data;
 import com.akf.sparearth.TestBootstrap;
 import com.akf.sparearth.player.EntryPoint;
 import com.akf.sparearth.player.ReturnKind;
+import com.akf.sparearth.player.StayRecord;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -49,6 +50,8 @@ class ResourceWorldStateTest {
 		s.lastEntry.put(a, 123L);
 		s.customName = "採掘場";
 		s.terrainPreset = "minecraft:amplified";
+		s.expireAt = 1_700_000_900_000L;
+		s.stays.put(a, new StayRecord(60_000, -5_000, 99L));
 
 		ResourceWorldState r = decode(encode(s));
 		assertEquals(7, r.generation);
@@ -64,6 +67,8 @@ class ResourceWorldStateTest {
 		assertEquals(123L, r.lastEntry.get(a));
 		assertEquals("採掘場", r.customName);
 		assertEquals("minecraft:amplified", r.terrainPreset);
+		assertEquals(1_700_000_900_000L, r.expireAt);
+		assertEquals(new StayRecord(60_000, -5_000, 99L), r.stays.get(a));
 	}
 
 	@Test
@@ -73,6 +78,7 @@ class ResourceWorldStateTest {
 		r.pendingNotify.put(id, ReturnKind.WORLD_SPAWN);
 		r.lastEntry.put(id, 1L);
 		r.entryPoints.put(id, new EntryPoint(Level.OVERWORLD, Vec3.ZERO, 0f, 0f));
+		r.stays.put(id, StayRecord.EMPTY);
 		assertEquals(1, r.pendingNotify.size());
 	}
 
@@ -89,6 +95,8 @@ class ResourceWorldStateTest {
 		assertNull(r.returnPortal);
 		assertNull(r.customName);
 		assertNull(r.terrainPreset);
+		assertNull(r.expireAt);
+		assertTrue(r.stays.isEmpty());
 		assertTrue(r.pendingNotify.isEmpty());
 		assertTrue(r.entryPoints.isEmpty());
 		assertTrue(r.lastEntry.isEmpty());
@@ -102,6 +110,7 @@ class ResourceWorldStateTest {
 		assertFalse(tag.contains("returnPortal"));
 		assertFalse(tag.contains("customName"));
 		assertFalse(tag.contains("terrainPreset"));
+		assertFalse(tag.contains("expireAt"));
 	}
 
 	@Test

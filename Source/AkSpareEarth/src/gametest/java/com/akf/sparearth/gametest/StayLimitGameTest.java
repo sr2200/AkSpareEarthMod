@@ -27,7 +27,7 @@ public class StayLimitGameTest implements FabricClientGameTest {
 			TestServerContext server = sp.getServer();
 			sp.getConnection().waitForChunksRender();
 			server.runCommand("gamemode creative " + PLAYER);
-			writeConfig(server, Map.of("deletionTiming", "MANUAL", "stayLimitMinutes", 1));
+			writeConfig(server, Map.of("deletionTiming", "MANUAL", "stayLimitMinutes", 1, "stayCarryOver", false));
 
 			// ---- T21・T25・T67：時間切れで入場した場所に戻る（ソロプレイの持ち主でも、デフォルトでは制限がかかる） ----
 			enterFrom(ctx, server);

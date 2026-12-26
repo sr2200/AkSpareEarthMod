@@ -5,6 +5,7 @@ import com.akf.sparearth.ModConstants;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.text.Messages;
+import com.akf.sparearth.world.ApiBridge;
 import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.world.ResourceWorldManager;
 import net.minecraft.server.MinecraftServer;
@@ -46,7 +47,10 @@ public final class PlayerGuard {
 		MinecraftServer server = player.level().getServer();
 		ResourceWorldManager inside = ResourceWorldManager.of(player.level());
 		if (inside != null) {
-			inside.entryService().leave(player, LeaveReason.LOGOUT);
+			if (!inside.entryService().leave(player, LeaveReason.LOGOUT)) {
+				// 死亡画面のまま：移すのは次のログイン時（第 2 層）だが、ここで出たことにする
+				ApiBridge.left(inside, player, LeaveReason.LOGOUT);
+			}
 		}
 		for (ResourceWorldManager m : ResourceWorldManager.all(server)) {
 			m.stayTimer().stop(player);
@@ -155,11 +159,13 @@ public final class PlayerGuard {
 				from.state().setDirty();
 			}
 			from.stayTimer().stop(player);
+			ApiBridge.left(from, player, from.entryService().leaving());
 		}
 		ResourceWorldManager to = ResourceWorldManager.of(destination);
 		if (to != null) {
 			to.stayTimer().start(player);
 			to.scheduler().onPlayerEntered();
+			ApiBridge.entered(to, player);
 		}
 	}
 
@@ -177,6 +183,14 @@ public final class PlayerGuard {
 			// 資源ワールドのベッド・資源ネザーのリスポーンアンカーにリスポーンした（基本設計 12.1）
 			to.stayTimer().start(newPlayer);
 			to.scheduler().onPlayerEntered();
+		}
+		if (from != to) {
+			if (from != null) {
+				ApiBridge.respawnedOutside(from, newPlayer);
+			}
+			if (to != null) {
+				ApiBridge.entered(to, newPlayer);
+			}
 		}
 	}
 

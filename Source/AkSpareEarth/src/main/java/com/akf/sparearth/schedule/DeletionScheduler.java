@@ -1,7 +1,6 @@
 package com.akf.sparearth.schedule;
 
 import com.akf.sparearth.AKSpareEarth;
-import com.akf.sparearth.config.DeletionTiming;
 import com.akf.sparearth.config.DimensionSettings;
 import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.data.WorldStatus;
@@ -109,7 +108,7 @@ public final class DeletionScheduler {
 		if (state.status == WorldStatus.PENDING_DELETE) {
 			DimensionSettings config = manager.settings();
 			long remaining = state.deleteAt - System.currentTimeMillis();
-			if (!config.deletionTiming().isScheduled() || remaining > config.warningSeconds() * 1000L) {
+			if (!manager.timing().isScheduled() || remaining > config.warningSeconds() * 1000L) {
 				state.status = WorldStatus.ACTIVE;
 				state.setDirty();
 			}
@@ -129,7 +128,7 @@ public final class DeletionScheduler {
 			return;  // 作成待ち
 		}
 		DimensionSettings config = manager.settings();
-		switch (config.deletionTiming()) {
+		switch (manager.timing()) {
 			case ON_EMPTY -> tickOnEmpty(level, config);
 			case INTERVAL, DAILY -> tickScheduled(state, config);
 			default -> {
@@ -164,7 +163,7 @@ public final class DeletionScheduler {
 
 	private void tickScheduled(ResourceWorldState state, DimensionSettings config) {
 		if (state.deleteAt <= 0) {
-			state.deleteAt = computeDeleteAt(state.createdAt, config);
+			state.deleteAt = manager.plannedDeleteAt();
 			state.setDirty();
 		}
 		long now = System.currentTimeMillis();
@@ -195,10 +194,5 @@ public final class DeletionScheduler {
 			lastWarnedSeconds = warn;
 			manager.broadcast(Messages.deleteWarning(manager.displayName(), Messages.formatWarning(warn)));
 		}
-	}
-
-	/** /akspareearth info 用：次の削除の説明。 */
-	public DeletionTiming timing() {
-		return manager.settings().deletionTiming();
 	}
 }

@@ -67,7 +67,8 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           zip=$(ls build/distributions/AKSpareEarth-"$VERSION"+*.zip)
-          jar=$(ls build/libs/ak_spare_earth-"$VERSION"+*.jar | grep -v -- '-sources\.jar$')
-          gh release create "$GITHUB_REF_NAME" "$zip" "$jar" \
+          jar=$(ls build/libs/ak_spare_earth-"$VERSION"+*.jar | grep -v -e '-sources\.jar$' -e '-api\.jar$')
+          api=$(ls build/libs/ak_spare_earth-"$VERSION"+*-api.jar)
+          gh release create "$GITHUB_REF_NAME" "$zip" "$jar" "$api" \
             --title "AK Spare Earth $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md"

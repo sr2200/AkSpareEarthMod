@@ -3,6 +3,7 @@ package com.akf.sparearth.data;
 import com.akf.sparearth.ModConstants;
 import com.akf.sparearth.player.EntryPoint;
 import com.akf.sparearth.player.ReturnKind;
+import com.akf.sparearth.player.StayRecord;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -43,7 +44,10 @@ public final class ResourceWorldState extends SavedData {
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("lastEntry", Map.of())
 					.forGetter(s -> s.lastEntry),
 			Codec.STRING.optionalFieldOf("customName").forGetter(s -> Optional.ofNullable(s.customName)),
-			Codec.STRING.optionalFieldOf("terrainPreset").forGetter(s -> Optional.ofNullable(s.terrainPreset))
+			Codec.STRING.optionalFieldOf("terrainPreset").forGetter(s -> Optional.ofNullable(s.terrainPreset)),
+			Codec.LONG.optionalFieldOf("expireAt").forGetter(s -> Optional.ofNullable(s.expireAt)),
+			Codec.unboundedMap(UUIDUtil.STRING_CODEC, StayRecord.CODEC).optionalFieldOf("stays", Map.of())
+					.forGetter(s -> s.stays)
 	).apply(i, ResourceWorldState::new));
 
 	/** 次元ごとの保存先。資源ワールドは state.dat（前の版と同じ）、資源ネザーは nether_state.dat。 */
@@ -83,17 +87,26 @@ public final class ResourceWorldState extends SavedData {
 	 * 前の版で作った世代など、無ければ minecraft:normal として扱う。
 	 */
 	public @Nullable String terrainPreset;
+	/**
+	 * 今の世代だけに決めた、消える日時（エポックミリ秒。コマンド lifetime・API）。あれば設定 deletionTiming より優先する。
+	 * 世代を作るときに消す。
+	 */
+	public @Nullable Long expireAt;
+	/** 今の世代で使った滞在時間（詳細設計 7.8）。世代を作るときに消す。 */
+	public final Map<UUID, StayRecord> stays;
 
 	public ResourceWorldState() {
 		this.pendingNotify = new HashMap<>();
 		this.entryPoints = new HashMap<>();
 		this.lastEntry = new HashMap<>();
+		this.stays = new HashMap<>();
 	}
 
 	private ResourceWorldState(long generation, WorldStatus status, long seed, long createdAt, long deleteAt,
 							   Optional<Long> nextSeed, Optional<BlockPos> spawnPos, Optional<BlockPos> returnPortal,
 							   Map<UUID, ReturnKind> pendingNotify, Map<UUID, EntryPoint> entryPoints,
-							   Map<UUID, Long> lastEntry, Optional<String> customName, Optional<String> terrainPreset) {
+							   Map<UUID, Long> lastEntry, Optional<String> customName, Optional<String> terrainPreset,
+							   Optional<Long> expireAt, Map<UUID, StayRecord> stays) {
 		this.generation = generation;
 		this.status = status;
 		this.seed = seed;
@@ -107,6 +120,8 @@ public final class ResourceWorldState extends SavedData {
 		this.lastEntry = new HashMap<>(lastEntry);
 		this.customName = customName.orElse(null);
 		this.terrainPreset = terrainPreset.orElse(null);
+		this.expireAt = expireAt.orElse(null);
+		this.stays = new HashMap<>(stays);
 	}
 
 	public static ResourceWorldState get(MinecraftServer server, ResourceDimension dimension) {

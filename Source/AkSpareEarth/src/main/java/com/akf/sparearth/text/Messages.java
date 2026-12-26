@@ -141,6 +141,25 @@ public final class Messages {
 		return t("stay_warning", "%sの滞在時間は、あと %s です。", name, remaining).withStyle(ChatFormatting.YELLOW);
 	}
 
+	/** 滞在時間を使い切っていて、次の世代まで入れない（stayRecoveryPercent = 0）。 */
+	public static MutableComponent stayUsedUp(Component name) {
+		return t("stay_used_up", "%sの滞在時間を使い切りました。次の世代まで入れません。", name).withStyle(ChatFormatting.RED);
+	}
+
+	/** 滞在時間を使い切っているが、待てば入れる。 */
+	public static MutableComponent stayUsedUpWait(Component name, String wait) {
+		return t("stay_used_up_wait", "%sの滞在時間を使い切りました。あと %s たつと入れます（外にいる間に回復します）。", name, wait)
+				.withStyle(ChatFormatting.RED);
+	}
+
+	public static MutableComponent stayExtended(Component player, Component name, String remaining) {
+		return t("stay_extended", "%s が%sにいられる残り時間を %s にしました。", player, name, remaining);
+	}
+
+	public static MutableComponent stayNotLimited(Component name) {
+		return t("stay_not_limited", "%sの滞在時間に制限が無いか、まだ作られていません。", name).withStyle(ChatFormatting.RED);
+	}
+
 	/** 死亡画面のまま滞在時間が切れて、リスポーンさせたとき（基本設計 8.6）。 */
 	public static MutableComponent respawnedByTimeLimit(int limitMinutes) {
 		return t("respawned_time_limit", "滞在時間（%s 分）が過ぎたため、リスポーンしました。", limitMinutes)
@@ -207,6 +226,14 @@ public final class Messages {
 
 	public static MutableComponent resetCancelNothing() {
 		return t("reset_cancel_nothing", "取り消せる削除の予告はありません。").withStyle(ChatFormatting.RED);
+	}
+
+	public static MutableComponent lifetimeSet(Component name, String time) {
+		return t("lifetime_set", "%sが消える日時を %s にしました。", name, time);
+	}
+
+	public static MutableComponent lifetimeCleared(Component name) {
+		return t("lifetime_cleared", "%sが消えるタイミングを設定どおりに戻しました。", name);
 	}
 
 	public static MutableComponent reloaded() {

@@ -2,6 +2,8 @@ package com.akf.sparearth.player;
 
 import com.akf.sparearth.command.SpareEarthPermissions;
 import com.akf.sparearth.config.ConfigManager;
+import com.akf.sparearth.config.SpareEarthConfig;
+import com.akf.sparearth.data.WorldStatus;
 import com.akf.sparearth.text.Messages;
 import com.akf.sparearth.world.ResourceWorldManager;
 import net.minecraft.server.level.ServerBossEvent;
@@ -18,24 +20,30 @@ import java.util.UUID;
 
 /**
  * 滞在時間の制限（基本設計 8.6、詳細設計 7.8）。
- * 実時間で数え、ボスバーで残り時間を出す。保存しない（ログオフ・停止で必ず資源ワールドから出るため）。
+ * 実時間で数え、ボスバーで残り時間を出す。使った時間は出た時に ResourceWorldState.stays へ残し、
+ * 同じ世代に入り直したら続きから数える（stayCarryOver）。外にいる間は stayRecoveryPercent の割合で戻る。
  */
 public final class StayTimer {
 	/** チャットで予告する残り秒数。 */
 	private static final int[] WARN_SECONDS = {600, 300, 60, 30};
 	/** 設定を変えたときに、最低限残す時間。 */
 	private static final long GRACE_ON_RELOAD_MS = 60_000L;
+	/** 入るのに要る残り時間（制限が短い時は、その 10 分の 1）。すぐ追い出される入場を防ぐ。 */
+	private static final long MIN_ENTRY_MS = 60_000L;
 
 	private static final class Stay {
-		final long enteredAt;
-		long deadline;
+		/** 入った時点の記録（asOf = 入った時刻）。 */
+		StayRecord record;
 		long lastWarnedSeconds = Long.MAX_VALUE;
 		final ServerBossEvent bar;
 
-		Stay(long enteredAt, long deadline, ServerBossEvent bar) {
-			this.enteredAt = enteredAt;
-			this.deadline = deadline;
+		Stay(StayRecord record, ServerBossEvent bar) {
+			this.record = record;
 			this.bar = bar;
+		}
+
+		long deadline(long limitMs) {
+			return record.asOf() + record.remaining(limitMs);
 		}
 	}
 
@@ -53,6 +61,84 @@ public final class StayTimer {
 
 	private long limitMs() {
 		return limitMinutes() * 60_000L;
+	}
+
+	// ---- 記録 ----
+
+	/** 外にいる人が now に入るとしたら、の記録。 */
+	private StayRecord atEntry(UUID uuid, long now) {
+		StayRecord stored = manager.state().stays.getOrDefault(uuid, StayRecord.EMPTY);
+		SpareEarthConfig config = ConfigManager.get();
+		return config.stayCarryOver
+				? stored.recovered(now, config.stayRecoveryPercent)
+				: new StayRecord(0, stored.bonusMs(), now);
+	}
+
+	private void store(UUID uuid, StayRecord record) {
+		manager.state().stays.put(uuid, record);
+		manager.state().setDirty();
+	}
+
+	/** 数えるのをやめて、使った時間を残す。 */
+	private void finish(UUID uuid, Stay stay) {
+		stay.bar.removeAllPlayers();
+		store(uuid, stay.record.spent(System.currentTimeMillis()));
+	}
+
+	private boolean hasGeneration() {
+		return manager.status() == WorldStatus.ACTIVE || manager.status() == WorldStatus.PENDING_DELETE;
+	}
+
+	/**
+	 * 入れるようになるまでの時間（ミリ秒）。今入れるなら 0、この世代ではもう入れないなら -1。
+	 *
+	 * @param extraMs 入る時に足す時間
+	 */
+	public long waitBeforeEntry(ServerPlayer player, long extraMs) {
+		if (limitMinutes() <= 0 || !hasGeneration() || isExempt(player)) {
+			return 0;
+		}
+		long needed = Math.min(MIN_ENTRY_MS, limitMs() / 10);
+		StayRecord record = atEntry(player.getUUID(), System.currentTimeMillis()).withBonus(extraMs);
+		long missing = needed - (limitMs() + record.bonusMs() - record.usedMs());
+		if (missing <= 0) {
+			return 0;
+		}
+		SpareEarthConfig config = ConfigManager.get();
+		boolean recovers = config.stayCarryOver && config.stayRecoveryPercent > 0 && missing <= record.usedMs();
+		return recovers ? Math.max(1, (long) (missing / (config.stayRecoveryPercent / 100.0))) : -1;
+	}
+
+	/** 今の世代にあとどれだけいられるか（外にいる人も）。制限が無い・世代が無いなら -1。 */
+	public long availableMs(ServerPlayer player) {
+		if (limitMinutes() <= 0 || !hasGeneration() || isExempt(player)) {
+			return -1;
+		}
+		long inside = remainingMs(player);
+		return inside >= 0 ? inside : atEntry(player.getUUID(), System.currentTimeMillis()).remaining(limitMs());
+	}
+
+	/** 今の世代の滞在時間を延ばす（負なら縮める）。外にいる人にも使える。制限が無い・世代が無いなら false。 */
+	public boolean extend(ServerPlayer player, long millis) {
+		if (limitMinutes() <= 0 || !hasGeneration()) {
+			return false;
+		}
+		UUID uuid = player.getUUID();
+		Stay stay = stays.get(uuid);
+		if (stay == null) {
+			store(uuid, manager.state().stays.getOrDefault(uuid, StayRecord.EMPTY).withBonus(millis));
+			return true;
+		}
+		stay.record = stay.record.withBonus(millis);
+		stay.lastWarnedSeconds = Long.MAX_VALUE;
+		updateBar(stay, System.currentTimeMillis());
+		return true;
+	}
+
+	/** 延ばした分も入れた制限時間（分。時間切れの知らせに出す）。 */
+	public int allowanceMinutes(UUID uuid) {
+		long bonus = manager.state().stays.getOrDefault(uuid, StayRecord.EMPTY).bonusMs();
+		return (int) Math.max(0, Math.round((limitMs() + bonus) / 60_000.0));
 	}
 
 	// ---- 数え始め・数え終わり ----
@@ -80,7 +166,7 @@ public final class StayTimer {
 		bar.setDarkenScreen(false);
 		bar.setPlayBossMusic(false);
 		bar.setCreateWorldFog(false);
-		Stay stay = new Stay(now, now + limitMs(), bar);
+		Stay stay = new Stay(atEntry(player.getUUID(), now), bar);
 		stays.put(player.getUUID(), stay);
 		updateBar(stay, now);
 		bar.addPlayer(player);
@@ -89,22 +175,20 @@ public final class StayTimer {
 	public void stop(ServerPlayer player) {
 		Stay stay = stays.remove(player.getUUID());
 		if (stay != null) {
-			stay.bar.removeAllPlayers();
+			finish(player.getUUID(), stay);
 		}
 	}
 
 	/** SERVER_STOPPING：全員のボスバーを消す。 */
 	public void clearAll() {
-		for (Stay stay : stays.values()) {
-			stay.bar.removeAllPlayers();
-		}
+		stays.forEach(this::finish);
 		stays.clear();
 	}
 
 	/** 残りミリ秒。数えていなければ -1。 */
 	public long remainingMs(ServerPlayer player) {
 		Stay stay = stays.get(player.getUUID());
-		return stay == null ? -1 : Math.max(0, stay.deadline - System.currentTimeMillis());
+		return stay == null ? -1 : Math.max(0, stay.deadline(limitMs()) - System.currentTimeMillis());
 	}
 
 	// ---- 1 秒ごとの判定（詳細設計 7.8.3） ----
@@ -135,13 +219,13 @@ public final class StayTimer {
 			ServerPlayer player = manager.server().getPlayerList().getPlayer(e.getKey());
 			if (player == null || !manager.dimension().key().equals(player.level().dimension()) || isExempt(player)) {
 				// 取りこぼしの片付け・除外になった人
-				stay.bar.removeAllPlayers();
+				finish(e.getKey(), stay);
 				it.remove();
 				continue;
 			}
-			long remaining = (long) Math.ceil((stay.deadline - now) / 1000.0);
+			long remaining = (long) Math.ceil((stay.deadline(limitMs()) - now) / 1000.0);
 			if (remaining <= 0) {
-				stay.bar.removeAllPlayers();
+				finish(e.getKey(), stay);
 				it.remove();
 				// 死亡画面のままの人はリスポーンさせる（基本設計 8.6）
 				(player.isDeadOrDying() ? timedOutDead : timedOut).add(player);
@@ -178,7 +262,7 @@ public final class StayTimer {
 			return;  // 待っている間にリスポーンした・ログオフした
 		}
 		ServerPlayer respawned = ForcedRespawn.respawn(player);
-		int limit = limitMinutes();
+		int limit = allowanceMinutes(respawned.getUUID());
 		ResourceWorldManager inside = ResourceWorldManager.of(respawned.level());
 		if (inside != null) {
 			inside.entryService().leave(respawned, LeaveReason.TIME_LIMIT);
@@ -188,8 +272,8 @@ public final class StayTimer {
 	}
 
 	private void updateBar(Stay stay, long now) {
-		long remainingMs = Math.max(0, stay.deadline - now);
-		long total = Math.max(1, stay.deadline - stay.enteredAt);
+		long remainingMs = Math.max(0, stay.deadline(limitMs()) - now);
+		long total = Math.max(1, limitMs() + stay.record.bonusMs());
 		stay.bar.setName(Messages.stayBar(manager.displayName(), Messages.formatDuration((remainingMs + 999) / 1000)));
 		stay.bar.setProgress(Math.clamp((float) remainingMs / total, 0f, 1f));
 		stay.bar.setColor(remainingMs < 60_000L ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.GREEN);
@@ -216,15 +300,14 @@ public final class StayTimer {
 		long now = System.currentTimeMillis();
 		for (Map.Entry<UUID, Stay> e : stays.entrySet()) {
 			Stay stay = e.getValue();
-			long deadline = stay.enteredAt + newLimit * 60_000L;
-			if (deadline < now + GRACE_ON_RELOAD_MS) {
-				deadline = now + GRACE_ON_RELOAD_MS;
+			long spare = stay.record.asOf() + limitMs() + stay.record.bonusMs() - stay.record.usedMs() - now;
+			if (spare < GRACE_ON_RELOAD_MS) {
+				stay.record = stay.record.withBonus(GRACE_ON_RELOAD_MS - spare);
 				ServerPlayer player = manager.server().getPlayerList().getPlayer(e.getKey());
 				if (player != null) {
 					player.sendSystemMessage(Messages.stayLimitChanged(manager.displayName()));
 				}
 			}
-			stay.deadline = deadline;
 			stay.lastWarnedSeconds = Long.MAX_VALUE;
 			updateBar(stay, now);
 		}
