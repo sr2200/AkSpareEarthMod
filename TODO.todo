@@ -21,7 +21,7 @@ AK Trade Expansion との連携（26-12-21 に出した案。中身は AK Trade 
 
 確認待ち:
   ✔ Minecraft 26.4.1 に上げた（main は 26.4.1、26.4 向けはブランチ mc-26.4）：コードの直しは無し。ビルドと単体テストが通った。JourneyMap も 26.4.1 用に上げ、開発用クライアントに戻した @done(26-12-30 07:48)
-  ☐ 26.4.1 でクライアントの自動テスト（gradlew runClientGameTest）を流す。ゲームの窓が開くので、遊んでいない時に @test
+  ✔ 26.4.1 でクライアントの自動テスト（runClientGameTest、JourneyMap 入り）を流した：10クラスとも通った @done(26-12-30 08:04)
   ☐ JourneyMap（26.4.1-6.0.12、開発用クライアントに戻した）で D41〜D44 を確かめる @test
   ☐ Mod Menu の 26.4 正式版用が出たら上げる（今は 22.0.0-rc.3。前は beta.2 で、22.0.0-rc.1 は出ていて、AK Trade Expansion・AK Shulker Picker・テンプレートは rc.1 にした）
   ☐ 26.4 で、入場用ポータルの中の色と粒子の色を目で確かめる（Fabric API 0.169.2 でモデル読み込みの API が戻った） @test
