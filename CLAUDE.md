@@ -9,7 +9,7 @@
 
 AK Spare Earth：資源採集専用の使い捨てワールド（資源ワールド）を、実行中に新しいディメンションとして作る Minecraft の Fabric Mod。
 
-- Minecraft Java Edition 26.4 / Fabric Loader 0.20.1 以上 / Fabric API 0.169.2+26.4 / Java 25（26.3 からの移行は詳細設計書 13章の末尾と `../Minecraft26.4移行ガイド.md` の 14章）
+- Minecraft Java Edition 26.4.1 / Fabric Loader 0.20.1 以上 / Fabric API 0.170.1+26.4.1 / Java 25（26.3 からの移行は詳細設計書 13章の末尾と `../Minecraft26.4移行ガイド.md` の 14章）
 - Gradle は JDK 25 で動かす。JDK の場所はリポジトリではなく、ユーザーの `~/.gradle/gradle.properties` の `org.gradle.java.home` に書く（PC ごとに違うため。2026-12-17 に `gradle.properties` から移した）
 - Mod ID：`ak_spare_earth`
 - 主な対象はソロプレイ。マルチプレイ（専用サーバー・LAN 公開）でも動くようにする。処理はすべてサーバー側。
@@ -66,7 +66,7 @@ AK Spare Earth：資源採集専用の使い捨てワールド（資源ワール
 
 26.x は難読化されていないので、Mojang の名前がそのまま使える。設計書に書く API 名は、推測ではなく jar を `javap` で調べて確認する。
 
-- Minecraft：`%USERPROFILE%\.gradle\caches\fabric-loom\26.4\minecraft-common.jar`
+- Minecraft：`%USERPROFILE%\.gradle\caches\fabric-loom\26.4.1\minecraft-common.jar`
 - Fabric API の各モジュール：`%USERPROFILE%\.gradle\caches\modules-2\files-2.1\net.fabricmc.fabric-api\`
 - `javap` は PATH に無い。`C:\Program Files\Android\openjdk\jdk-21.0.8\bin\javap.exe` を使う。
 - 26.4 では、コマンドの `requires` にラムダ・メソッド参照をそのまま渡すと、**コンパイルは通るが起動時（コマンドの登録）に例外で落ちる**。`SpareEarthPermissions.require(...)`（Fabric の `PermissionPredicates.custom` で包む）を通す。引数も Brigadier の `LongArgumentType`・`StringArgumentType` ではなく `net.minecraft.commands.arguments` の `LongArgument`・`StringArgument` を使う。
@@ -89,7 +89,7 @@ release.bat patch          # 公開用。版を上げてビルドし、配布用
 
 ## 版の付け方
 
-ほかの Mod（`../_ModTemplate`）と同じ。版は `大.中.小+Minecraft の版`（例 `1.3.0+26.4`）。`+` から後ろは版の比べ方に使われない（Fabric の決まり）。
+ほかの Mod（`../_ModTemplate`）と同じ。版は `大.中.小+Minecraft の版`（例 `1.3.0+26.4.1`）。`+` から後ろは版の比べ方に使われない（Fabric の決まり）。
 
 | 上げる所 | 上げる時 | 例 | コマンド |
 | --- | --- | --- | --- |
@@ -99,9 +99,9 @@ release.bat patch          # 公開用。版を上げてビルドし、配布用
 
 - `0.x` はベータ版。`1.0.0` にするかはユーザーが決める
 - `gradle.properties` の `version` は **最後に公開した版**（まだなら `0.0.0`）。変えるのは `release.bat`（`tools/version/bump.ps1`）だけ。手で書きかえない
-- 開発中のビルドは、`build.gradle` が自動で `<次の小の版>-dev.<最後の公開からのコミット数>+26.4` にする（例：0.2.0 の後に 3回コミット → `0.2.1-dev.3+26.4`）。ファイルは変わらない。`-dev` の付いた版は、付かない版より古いと比べられる
+- 開発中のビルドは、`build.gradle` が自動で `<次の小の版>-dev.<最後の公開からのコミット数>+26.4.1` にする（例：0.2.0 の後に 3回コミット → `0.2.1-dev.3+26.4.1`）。ファイルは変わらない。`-dev` の付いた版は、付かない版より古いと比べられる
 - コミット数はタグ `v<版>` から数える。タグが無い時は、全部のコミット数になる（git が無い時は `dev.0`）。そのため、公開したら `git tag v<版>` を付ける（タグに Minecraft の版は付けない）
-- 公開用のビルドは `-Prelease` を付ける（`release.bat` が付ける）。付けると `version` のまま（`0.3.0+26.4`）
+- 公開用のビルドは `-Prelease` を付ける（`release.bat` が付ける）。付けると `version` のまま（`0.3.0+26.4.1`）
 - 遊ぶ人に見える変更は、その時に `Docs/release/CHANGES.md` と `CHANGES-short.md` の「未リリース」に書きためる。公開の時、`release.bat` がこの見出しを版と日付にする
 - 公開の時は、投稿ページの下書き `Docs/release/post-draft.md`（クラフターズコロニー）の「更新履歴」の先頭に、その版の `CHANGES-short.md` を1行にまとめて足す。機能・設定・コマンドを変えた時は、下書きの「できること」「設定」と、zip に入る説明書 `Source/AkSpareEarth/src/dist/README.txt` も直す（README.md と食い違わないようにする）。スクリーンショットはまだ手で撮る（下書きの先頭に撮る絵の一覧）
 
@@ -120,6 +120,7 @@ release.bat patch          # 公開用。版を上げてビルドし、配布用
 | 機能の追加・大きな直し | 始める前に `main` からブランチ（例：`feature/new-biome`・`fix/crash-on-join`）を作り、そこにコミットする（`main` には直接コミットしない）。できたら push して PR にし、GitHub Actions の `build.yml` が ✔ になってからマージする。PR の本文は日本語で、変えたことと確かめたこと（ビルド・テスト）を書く |
 | Issue を直す | コミットか PR の本文に `Closes #<番号>` と書く（マージした時に Issue が閉じる） |
 
+- Minecraft の版ごとのブランチ（2026-12-30）：`main` は 26.4.1。26.4 向けの直しは `mc-26.4`（26.4.1 に上げる直前の `main`）で行い、両方に要る直しは `main` でコミットしてから `git cherry-pick` で `mc-26.4` に写す（`main` を `mc-26.4` にマージしない）。`mc-26.4` でビルドすると `my_mods` の jar が 26.4 用に入れ替わる（`-PnoCopyMyMods` で止められる）
 - 作業を始める時は今のブランチを確かめる（`git branch --show-current`）。続きの作業は、`TODO.todo` やブランチ名を見て、そのブランチで行う
 - ブランチの push・PR を作ること・PR のマージ・ブランチの削除・Issue を閉じることは、ユーザーに言われた時だけ行う
 - 公開（`release.bat`・タグ `v<版>`）は、PR をマージした後の `main` で行う

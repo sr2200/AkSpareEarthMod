@@ -19,6 +19,7 @@
 
 ### 変更
 
+- **Minecraft Java Edition 26.4.1** に対応しました（26.4 では動きません）。遊び方と世界の保存はそのままです
 - 資源ワールド・資源ネザー・資源エンドは、作ってから **1 日**（実時間）残るようになりました。それまでは何回でも入り直せて、死んで落とした物も取りに戻れます（設定 `deletionTiming`・`netherDeletionTiming`・`endDeletionTiming` の既定を `ON_EMPTY` から `INTERVAL` に）。前から使っている設定ファイルの値は変わりません。前のように「全員出たら消える」がよければ `ON_EMPTY` にしてください
 - 滞在時間は、同じ世代に入り直すと続きから数えるようになりました。外にいる間に、同じだけ回復します（設定 `stayCarryOver`・`stayRecoveryPercent`。`stayCarryOver` を `false` にすると前と同じ）
 

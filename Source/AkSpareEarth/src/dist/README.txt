@@ -1,6 +1,6 @@
 ==============================================================
  AK Spare Earth  バージョン @VERSION@
- Minecraft Java Edition 26.4 / Fabric
+ Minecraft Java Edition 26.4.1 / Fabric
 ==============================================================
 
 資源集め専用の使い捨てワールド「資源ワールド」を、遊んでいる途中に作る Mod です。
@@ -22,19 +22,19 @@
 
 
 ■ 動作環境
- - Minecraft Java Edition 26.4
+ - Minecraft Java Edition 26.4.1
  - Fabric Loader 0.20.1 以上
  - Fabric API（必須）
  - Java 25 以上（Minecraft のランチャーに含まれています）
  - Mod Menu と YetAnotherConfigLib（YACL）（任意。入れるとゲーム内の設定画面が使えます）
- - JourneyMap（任意。入れていると、資源ワールドでは地図とミニマップを使えなくします。26.4 版が出てから）
+ - JourneyMap（任意。入れていると、資源ワールドでは地図とミニマップを使えなくします）
  - シングルプレイ・マルチプレイ
    マルチプレイではサーバーに入れれば動きます。クライアントにも入れると、
    ポータルの色・英語の表示・設定画面が使えます（入れていない人には、ポータルは紫、文は日本語で出ます）
 
 
 ■ 導入方法
- 1. Fabric Loader をインストールし、Minecraft 26.4 の Fabric の起動構成を作る
+ 1. Fabric Loader をインストールし、Minecraft 26.4.1 の Fabric の起動構成を作る
  2. Fabric API を mods フォルダに入れる
  3. この zip の中の ak_spare_earth-@VERSION@.jar を mods フォルダに入れる
     （古いバージョンの jar（ak_spare_earth-*.jar）が mods フォルダにあれば、先に消してください）

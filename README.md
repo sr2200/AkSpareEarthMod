@@ -9,9 +9,9 @@
 
 | 項目 | 内容 |
 | --- | --- |
-| Minecraft | Java Edition 26.4 |
+| Minecraft | Java Edition 26.4.1 |
 | Mod ローダー | Fabric Loader 0.20.1 以上 |
-| 必須 Mod | Fabric API（0.169.2+26.4 で確認） |
+| 必須 Mod | Fabric API（0.170.1+26.4.1 で確認） |
 | Java | 25 |
 | 任意の Mod | Mod Menu・YetAnotherConfigLib（設定画面）、JourneyMap（資源ワールドの地図を無効にする） |
 
@@ -167,14 +167,14 @@ Gradle プロジェクトは [Source/AkSpareEarth/](Source/AkSpareEarth/)。
 
 ```sh
 cd Source/AkSpareEarth
-build.bat                    # ビルド（版は上げない。開発中の版 0.0.1-dev.3+26.4 の形が自動で付く。成果物は build/libs/）
+build.bat                    # ビルド（版は上げない。開発中の版 0.0.1-dev.3+26.4.1 の形が自動で付く。成果物は build/libs/）
 release.bat minor            # 公開用のビルド（patch / minor / major で版を上げる。配布用の zip も build/distributions/ に作る）
 ./gradlew runClient          # 開発用クライアントで起動
 ./gradlew runServer          # 開発用サーバーで起動
 ./gradlew runClientGameTest  # 自動テスト（画面付きで 6〜7 分）
 ```
 
-- 版は `1.2.0+26.4` の形（大.中.小 + Minecraft の版）。小は直しだけ、中は機能を足した・変えた、大は保存データや設定の形が変わる。`gradle.properties` の `version` は最後に公開した版で、`release.bat` だけが書きかえる。
+- 版は `1.2.0+26.4.1` の形（大.中.小 + Minecraft の版）。小は直しだけ、中は機能を足した・変えた、大は保存データや設定の形が変わる。`gradle.properties` の `version` は最後に公開した版で、`release.bat` だけが書きかえる。
 - 変わったことは [Docs/release/CHANGES.md](Docs/release/CHANGES.md) に書きためる。
 - GitHub Actions（[.github/workflows/build.yml](.github/workflows/build.yml)）は `build` でビルドする。
 

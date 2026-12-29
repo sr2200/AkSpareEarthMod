@@ -15,7 +15,7 @@
 > - 版：`release.bat minor` で作った 0.1.0（2026-12-12。下の本文は 0.1.0 で書いてある）。配る zip は `Source/AkSpareEarth/build/distributions/AKSpareEarth-0.1.0+26.4.zip`（jar・LICENSE・README.txt。release.bat が作る。`gradlew releaseZip -Prelease` だけでも作れる）。【日付】は公開する日
 > - 機能を足した時は「できること」を、版を上げた時は「更新履歴」の先頭を直す（`Docs/release/CHANGES-short.md` のその版の内容を1行にまとめて足す。詳しい内容は `CHANGES.md`）
 
-**タイトル案**：【Java版26.4/Fabric】AK Spare Earth ― 掘り荒らしても大丈夫。作るたびに地形が変わる、使い捨ての資源ワールド MOD
+**タイトル案**：【Java版26.4.1/Fabric】AK Spare Earth ― 掘り荒らしても大丈夫。作るたびに地形が変わる、使い捨ての資源ワールド MOD
 
 **カテゴリ**：Java版 ＞ MOD
 
@@ -92,7 +92,7 @@ D . . D      いちばん小さい形で、ネザライトブロック 4・ダ�
 - 世代ごとに名前が付きます（「資源ワールド 第 3 世代」など。管理者はコマンドで名前を付けられます）
 - 日本語と英語に対応しています
 - **AK Trade Expansion** と一緒に入れると、資源ワールドへの遠征（依頼・発見の報酬・滞在時間を延ばす許可証）ができます
-- **JourneyMap** を入れていると、資源ワールドでは地図とミニマップを使えなくします（設定で切れます。JourneyMap の 26.4 版が出てから）
+- **JourneyMap** を入れていると、資源ワールドでは地図とミニマップを使えなくします（設定で切れます）
 
 ## 気をつけること
 
@@ -105,15 +105,15 @@ D . . D      いちばん小さい形で、ネザライトブロック 4・ダ�
 
 | 項目 | 内容 |
 | --- | --- |
-| Minecraft | Java Edition 26.4 |
+| Minecraft | Java Edition 26.4.1 |
 | 前提 MOD | Fabric Loader 0.20.1 以上、**Fabric API**（必須） |
-| 任意 | **Mod Menu ＋ YetAnotherConfigLib（YACL）**：ゲーム内の設定画面<br>**JourneyMap**（26.4 版）：資源ワールドで地図を使えなくする |
+| 任意 | **Mod Menu ＋ YetAnotherConfigLib（YACL）**：ゲーム内の設定画面<br>**JourneyMap**（26.4.1 版）：資源ワールドで地図を使えなくする |
 | Java | 25 以上（Minecraft のランチャーに含まれています） |
 | マルチプレイ | 対応。サーバーに入れれば動きます。クライアントにも入れると、ポータルの色・英語の表示・設定画面が使えます |
 
 ## 導入方法
 
-1. Fabric Loader をインストールし、Minecraft 26.4 の Fabric の起動構成を作ります
+1. Fabric Loader をインストールし、Minecraft 26.4.1 の Fabric の起動構成を作ります
 2. Fabric API を `mods` フォルダに入れます
 3. ダウンロードした zip を展開し、中の `ak_spare_earth-0.1.0+26.4.jar` を `mods` フォルダに入れます（古いバージョンの jar があれば先に消してください）
 4. （任意）Mod Menu と YACL を `mods` フォルダに入れます

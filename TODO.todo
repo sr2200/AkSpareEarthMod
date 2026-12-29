@@ -20,10 +20,10 @@ AK Trade Expansion との連携（26-12-21 に出した案。中身は AK Trade 
   ✔ 遠征の野営地（世代と一緒に消える市場）：AK Trade Expansion の側に作った（その Mod の設計書 AB-24）。この Mod の変更は無し @done(26-12-26 12:20)
 
 確認待ち:
-  ☐ Minecraft 26.4.1 に上げる（26.4 の不具合を直した小さな版）：gradle.properties の minecraft_version を 26.4.1 に、fabric_api_version を 0.170.1+26.4.1 以後に上げる（YACL・Mod Menu も 26.4.1 で動く版か確かめる） → ビルドと自動テスト（サーバー・クライアント）を通す → 文書の動作環境と版の表記（+26.4）を直す。fabric.mod.json の "~26.4" は 26.4.1 も受け付けるので、そのままでよい
-  ☐ JourneyMap の 26.4 用が出たら、gradle.properties の journeymap_version を上げ、build.gradle の localRuntime を戻して D41〜D44 を確かめる @test
-    2026-12-09 時点で 26.3-6.0.12 まで。API は 26.4-2.0.0 にした（詳細設計書 13.1）
-  ☐ Mod Menu の 26.4 正式版用が出たら上げる（今は 22.0.0-beta.2。22.0.0-rc.1 は出ていて、AK Trade Expansion・AK Shulker Picker・テンプレートは rc.1 にした）
+  ✔ Minecraft 26.4.1 に上げた（main は 26.4.1、26.4 向けはブランチ mc-26.4）：コードの直しは無し。ビルドと単体テストが通った。JourneyMap も 26.4.1 用に上げ、開発用クライアントに戻した @done(26-12-30 07:48)
+  ☐ 26.4.1 でクライアントの自動テスト（gradlew runClientGameTest）を流す。ゲームの窓が開くので、遊んでいない時に @test
+  ☐ JourneyMap（26.4.1-6.0.12、開発用クライアントに戻した）で D41〜D44 を確かめる @test
+  ☐ Mod Menu の 26.4 正式版用が出たら上げる（今は 22.0.0-rc.3。前は beta.2 で、22.0.0-rc.1 は出ていて、AK Trade Expansion・AK Shulker Picker・テンプレートは rc.1 にした）
   ☐ 26.4 で、入場用ポータルの中の色と粒子の色を目で確かめる（Fabric API 0.169.2 でモデル読み込みの API が戻った） @test
   ☐ 入場用ポータル・帰還用ポータルの残りを手で確かめる @test
     自動テストで T37〜T40・T43（掘る・爆発）・T45 は確認済み。色・粒子の見た目（T37・T46）、ピストン・ウィザー（T43）、T41・T42・T44・T47〜T49、D46〜D57 は未確認
