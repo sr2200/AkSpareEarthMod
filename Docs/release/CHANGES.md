@@ -23,6 +23,11 @@
 - 資源ワールド・資源ネザー・資源エンドは、作ってから **1 日**（実時間）残るようになりました。それまでは何回でも入り直せて、死んで落とした物も取りに戻れます（設定 `deletionTiming`・`netherDeletionTiming`・`endDeletionTiming` の既定を `ON_EMPTY` から `INTERVAL` に）。前から使っている設定ファイルの値は変わりません。前のように「全員出たら消える」がよければ `ON_EMPTY` にしてください
 - 滞在時間は、同じ世代に入り直すと続きから数えるようになりました。外にいる間に、同じだけ回復します（設定 `stayCarryOver`・`stayRecoveryPercent`。`stayCarryOver` を `false` にすると前と同じ）
 
+### 修正
+
+- 英語で遊ぶと、資源ワールドの名前だけが「資源ワールド 第 1 世代」と日本語で出ていたのを直しました（「Resource World #1」と出ます）。設定 `worldName`・`netherWorldName`・`endWorldName` を変えている時は、書いたとおりに出ます
+- Mod Menu の Mod の説明が、英語でも出るようにしました
+
 ## 0.1.0（2026-12-12）
 
 初公開

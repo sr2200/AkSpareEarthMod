@@ -1,7 +1,11 @@
 {
+	"modmenu.descriptionTranslation.ak_spare_earth": "Adds disposable worlds for gathering resources (a Resource World, Nether and End) that are rebuilt on a schedule, after everyone inside is safely sent back.",
 	"message.ak_spare_earth.world_name.generic": "Resource World",
 	"message.ak_spare_earth.world_name.generic_nether": "Resource Nether",
 	"message.ak_spare_earth.world_name.generic_end": "Resource End",
+	"message.ak_spare_earth.world_name.numbered": "Resource World #%s",
+	"message.ak_spare_earth.world_name.numbered_nether": "Resource Nether #%s",
+	"message.ak_spare_earth.world_name.numbered_end": "Resource End #%s",
 	"message.ak_spare_earth.preparing": "Preparing %s...",
 	"message.ak_spare_earth.already_inside": "You are already in %s.",
 	"message.ak_spare_earth.already_preparing": "%s is being prepared. Please wait a moment.",

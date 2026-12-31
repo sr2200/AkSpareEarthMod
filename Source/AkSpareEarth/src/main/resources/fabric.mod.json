@@ -3,7 +3,7 @@
 	"id": "ak_spare_earth",
 	"version": "${version}",
 	"name": "AK Spare Earth",
-	"description": "資源採集専用の使い捨てワールド（資源ワールド）を、実行中に新しいディメンションとして作ります。",
+	"description": "Adds disposable worlds for gathering resources (a Resource World, Nether and End) that are rebuilt on a schedule, after everyone inside is safely sent back.",
 	"authors": [
 		"akf"
 	],

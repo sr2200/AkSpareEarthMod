@@ -3,7 +3,7 @@
 資源採集専用の使い捨てワールド（資源ワールド）を、実行中に新しいディメンションとして作る Minecraft の Fabric Mod。
 資源ワールドは作るたびにシード値が変わり、決まったタイミングで削除・作り直しされる。本来のワールド（現世）を荒らさずに資源を集められる。
 
-> **開発中**。主な機能は動くが、2 人以上・専用サーバーでの確認はまだ（[TODO.todo](TODO.todo) の「確認待ち」）。
+> **開発中**。主な機能は動くが、2 人以上での確認はまだ（[TODO.todo](TODO.todo) の「確認待ち」）。
 
 ## 動作環境
 
@@ -136,7 +136,7 @@ P . . P
 | `announceSeed` | `false` | 世代を作ったときにシード値をチャットに出すか |
 | `sleepSkipsNight` | `true` | 資源ワールドで 1 人でも寝たら朝にするか |
 | `disableJourneyMap` | `true` | 資源ワールドで JourneyMap の地図・ミニマップを使えなくするか |
-| `worldName` | `"資源ワールド 第 {n} 世代"` | 資源ワールドの名前（メッセージ・ボスバーに出る）。`{n}` は世代番号 |
+| `worldName` | `"資源ワールド 第 {n} 世代"` | 資源ワールドの名前（メッセージ・ボスバーに出る）。`{n}` は世代番号。デフォルトのままなら、英語のクライアントでは「Resource World #1」と出る |
 | `terrainPreset` | `"minecraft:normal"` | 資源ワールドの地形タイプ（ワールドプリセットの ID。`minecraft:amplified`・`minecraft:large_biomes` など）。次の世代から反映 |
 | `themeChancePercent` | `50` | 世代にテーマが付く確率（%）。`0` で付かない。次の世代から反映 |
 | `themes` | `["rugged", "vast", "ruins", "veins", "gems"]` | 付けるテーマ（険しい山・広い大地・遺跡・鉱脈・宝石）。`terrainPreset` を標準から変えていると、`rugged` と `vast` は付かない |
@@ -171,7 +171,7 @@ build.bat                    # ビルド（版は上げない。開発中の版 
 release.bat minor            # 公開用のビルド（patch / minor / major で版を上げる。配布用の zip も build/distributions/ に作る）
 ./gradlew runClient          # 開発用クライアントで起動
 ./gradlew runServer          # 開発用サーバーで起動
-./gradlew runClientGameTest  # 自動テスト（画面付きで 6〜7 分）
+./gradlew runClientGameTest  # 自動テスト（画面付きで 7〜8 分）
 ```
 
 - 版は `1.2.0+26.4.1` の形（大.中.小 + Minecraft の版）。小は直しだけ、中は機能を足した・変えた、大は保存データや設定の形が変わる。`gradle.properties` の `version` は最後に公開した版で、`release.bat` だけが書きかえる。

@@ -9,6 +9,7 @@
 		"fabric-client-gametest": [
 			"com.akf.sparearth.gametest.ThemeGameTest",
 			"com.akf.sparearth.gametest.EnterLeaveGameTest",
+			"com.akf.sparearth.gametest.DedicatedServerGameTest",
 			"com.akf.sparearth.gametest.PortalGameTest",
 			"com.akf.sparearth.gametest.StayLimitGameTest",
 			"com.akf.sparearth.gametest.SpawnSpreadGameTest",

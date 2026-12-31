@@ -34,6 +34,15 @@ public final class Messages {
 		};
 	}
 
+	/** 設定の書式がデフォルトのままの世代の名前。見る人の言語で出す（基本設計 9.5）。 */
+	public static MutableComponent numberedWorldName(ResourceDimension dimension, long generation) {
+		return switch (dimension) {
+			case OVERWORLD -> t("world_name.numbered", "資源ワールド 第 %s 世代", generation);
+			case NETHER -> t("world_name.numbered_nether", "資源ネザー 第 %s 世代", generation);
+			case END -> t("world_name.numbered_end", "資源エンド 第 %s 世代", generation);
+		};
+	}
+
 	/**
 	 * 今のその次元の名前（ResourceWorldManager.displayName）。サーバーが動いていなければ「資源ワールド」「資源ネザー」。
 	 * Mixin などから、マネージャーを持っていないときに使う。

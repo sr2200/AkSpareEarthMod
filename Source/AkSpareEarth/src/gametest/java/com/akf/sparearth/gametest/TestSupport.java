@@ -46,7 +46,7 @@ final class TestSupport {
 	 * テストは日本語の文で確かめる。開発用クライアントの既定の言語は英語なので、言語ファイル（en_us.json）の訳が出てしまうため。
 	 */
 	static synchronized void listenMessages(ClientGameTestContext ctx) {
-		useJapanese(ctx);
+		useLanguage(ctx, "ja_jp");
 		if (!listening) {
 			listening = true;
 			ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
@@ -58,14 +58,14 @@ final class TestSupport {
 		clearMessages();
 	}
 
-	/** クライアントの言語を日本語にする（すでに日本語なら何もしない）。本 Mod の言語ファイルが読めることも確かめる。 */
-	private static void useJapanese(ClientGameTestContext ctx) {
+	/** クライアントの言語を変える（すでにその言語なら何もしない）。本 Mod の言語ファイルが読めることも確かめる。 */
+	static void useLanguage(ClientGameTestContext ctx, String code) {
 		CompletableFuture<Void> reload = ctx.computeOnClient(mc -> {
-			if ("ja_jp".equals(mc.getLanguageManager().getSelected())) {
+			if (code.equals(mc.getLanguageManager().getSelected())) {
 				return CompletableFuture.completedFuture(null);
 			}
-			mc.getLanguageManager().setSelected("ja_jp");
-			mc.options.languageCode = "ja_jp";
+			mc.getLanguageManager().setSelected(code);
+			mc.options.languageCode = code;
 			return mc.reloadResourcePacks();
 		});
 		ctx.waitFor(mc -> reload.isDone(), 20 * 60);
@@ -83,6 +83,13 @@ final class TestSupport {
 	static boolean hasMessage(String part) {
 		synchronized (MESSAGES) {
 			return MESSAGES.stream().anyMatch(m -> m.contains(part));
+		}
+	}
+
+	/** 記録したメッセージのうち、日本語の文字が入っているもの。 */
+	static List<String> japaneseMessages() {
+		synchronized (MESSAGES) {
+			return MESSAGES.stream().filter(m -> m.codePoints().anyMatch(c -> c >= 0x3040 && c <= 0x9FFF)).toList();
 		}
 	}
 
