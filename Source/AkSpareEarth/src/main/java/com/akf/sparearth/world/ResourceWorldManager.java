@@ -561,14 +561,19 @@ public final class ResourceWorldManager {
 
 	/**
 	 * 資源ワールドの名前（メッセージに出すもの）。/akspareearth name の名前があればそれ、無ければ設定の worldName
-	 * （資源ネザーは netherWorldName）。未生成（NONE）なら名前の付いた世代が無いので「資源ワールド」「資源ネザー」。
+	 * （資源ネザーは netherWorldName）。設定がデフォルトのままなら、見る人の言語で出る。未生成（NONE）なら名前の付いた世代が無いので「資源ワールド」「資源ネザー」。
 	 */
 	public Component displayName() {
 		if (state.status == WorldStatus.NONE || state.generation <= 0) {
 			return genericName();
 		}
-		String name = state.customName != null ? state.customName : settings().formatWorldName(state.generation);
-		return Component.literal(name);
+		if (state.customName != null) {
+			return Component.literal(state.customName);
+		}
+		if (settings().worldName().equals(SpareEarthConfig.defaultWorldName(dimension))) {
+			return Messages.numberedWorldName(dimension, state.generation);
+		}
+		return Component.literal(settings().formatWorldName(state.generation));
 	}
 
 	/** 世代に関係ない呼び名（「資源ワールド」「資源ネザー」）。 */

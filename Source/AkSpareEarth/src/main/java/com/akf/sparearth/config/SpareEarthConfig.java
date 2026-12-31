@@ -95,6 +95,15 @@ public final class SpareEarthConfig {
 	public static final String DEFAULT_WORLD_NAME = "資源ワールド 第 {n} 世代";
 	public static final String DEFAULT_NETHER_WORLD_NAME = "資源ネザー 第 {n} 世代";
 	public static final String DEFAULT_END_WORLD_NAME = "資源エンド 第 {n} 世代";
+	/** 次元ごとの名前の書式のデフォルト。 */
+	public static String defaultWorldName(ResourceDimension dimension) {
+		return switch (dimension) {
+			case OVERWORLD -> DEFAULT_WORLD_NAME;
+			case NETHER -> DEFAULT_NETHER_WORLD_NAME;
+			case END -> DEFAULT_END_WORLD_NAME;
+		};
+	}
+
 	/** endWorldBorderDiameter の下限。 */
 	public static final int MIN_END_WORLD_BORDER_DIAMETER = 4000;
 	/** 名前の長さの上限（書式・コマンドの名前とも）。 */

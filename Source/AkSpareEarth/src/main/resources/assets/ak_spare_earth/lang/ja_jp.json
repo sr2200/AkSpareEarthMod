@@ -1,7 +1,11 @@
 {
+	"modmenu.descriptionTranslation.ak_spare_earth": "資源採集専用の使い捨てワールド（資源ワールド・資源ネザー・資源エンド）を足します。中の人を安全に戻してから、決めた間隔で作り直します。",
 	"message.ak_spare_earth.world_name.generic": "資源ワールド",
 	"message.ak_spare_earth.world_name.generic_nether": "資源ネザー",
 	"message.ak_spare_earth.world_name.generic_end": "資源エンド",
+	"message.ak_spare_earth.world_name.numbered": "資源ワールド 第 %s 世代",
+	"message.ak_spare_earth.world_name.numbered_nether": "資源ネザー 第 %s 世代",
+	"message.ak_spare_earth.world_name.numbered_end": "資源エンド 第 %s 世代",
 	"message.ak_spare_earth.preparing": "%sを準備しています…",
 	"message.ak_spare_earth.already_inside": "すでに%sにいます。",
 	"message.ak_spare_earth.already_preparing": "%sを準備しています。少し待ってください。",
