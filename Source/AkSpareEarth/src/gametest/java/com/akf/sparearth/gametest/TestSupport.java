@@ -217,6 +217,18 @@ final class TestSupport {
 		server.waitFor(s -> manager(s, dimension).state().status == WorldStatus.NONE, 20 * 60);
 	}
 
+	/** どの資源の次元も、自動では削除しない設定。 */
+	static Map<String, Object> allManual() {
+		return Map.of("deletionTiming", "MANUAL", "netherDeletionTiming", "MANUAL", "endDeletionTiming", "MANUAL");
+	}
+
+	/** コマンドで資源の次元に入り、着くまで待つ。 */
+	static void enterDimension(ClientGameTestContext ctx, TestServerContext server, ResourceDimension dimension) {
+		playerCommand(ctx, "akspareearth enter" + (dimension == ResourceDimension.OVERWORLD ? "" : " " + dimension.commandName()));
+		server.waitFor(s -> player(s).level().dimension() == dimension.key(), CREATE_TIMEOUT);
+		ctx.waitTicks(20);
+	}
+
 	// ---- ポータル ----
 
 	/** 内側 width×height の枠を作り、火をつける。corner は左下のポータルブロックになる位置。 */
