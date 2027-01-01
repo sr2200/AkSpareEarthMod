@@ -131,7 +131,6 @@ public final class ConfigManager {
 		c.warningSeconds = range("warningSeconds", c.warningSeconds, 0, 3600, d.warningSeconds);
 		c.worldBorderDiameter = range("worldBorderDiameter", c.worldBorderDiameter, 1000, 59999968, d.worldBorderDiameter);
 		c.enterPermissionLevel = range("enterPermissionLevel", c.enterPermissionLevel, 0, 4, d.enterPermissionLevel);
-		c.enterCooldownSeconds = range("enterCooldownSeconds", c.enterCooldownSeconds, 0, 86400, d.enterCooldownSeconds);
 		c.stayLimitMinutes = range("stayLimitMinutes", c.stayLimitMinutes, 0, 1440, d.stayLimitMinutes);
 		c.stayRecoveryPercent = range("stayRecoveryPercent", c.stayRecoveryPercent, 0, 10000, d.stayRecoveryPercent);
 		c.spawnSpreadRadius = range("spawnSpreadRadius", c.spawnSpreadRadius, 0, 10000, d.spawnSpreadRadius);

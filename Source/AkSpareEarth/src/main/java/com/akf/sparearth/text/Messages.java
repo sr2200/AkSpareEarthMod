@@ -70,10 +70,6 @@ public final class Messages {
 		return t("rebuilding", "%sを作り直しています。しばらくしてから入ってください。", name).withStyle(ChatFormatting.RED);
 	}
 
-	public static MutableComponent cooldown(long seconds) {
-		return t("cooldown", "あと %s 秒たつと入れます。", seconds).withStyle(ChatFormatting.RED);
-	}
-
 	public static MutableComponent entryFailed(Component name) {
 		return t("entry_failed", "%sに入れませんでした。", name).withStyle(ChatFormatting.RED);
 	}
@@ -184,11 +180,6 @@ public final class Messages {
 
 	public static MutableComponent created(Component name) {
 		return t("created", "%sを作成しました。", name).withStyle(ChatFormatting.GREEN);
-	}
-
-	public static MutableComponent createdWithSeed(Component name, long seed) {
-		return t("created_seed", "%sを作成しました（シード値：%s）。", name, String.valueOf(seed))
-				.withStyle(ChatFormatting.GREEN);
 	}
 
 	/** 削除し終わったとき。状態はもう NONE なので、消した世代の名前を受け取る。 */

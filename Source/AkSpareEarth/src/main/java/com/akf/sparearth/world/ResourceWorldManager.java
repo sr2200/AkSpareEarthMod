@@ -293,9 +293,7 @@ public final class ResourceWorldManager {
 
 		AKSpareEarth.LOGGER.info("{} generation {} created (seed={}, terrain={}, theme={})", dimension.key().identifier(),
 				state.generation, seed, terrain.id(), theme.id());
-		broadcast(config.announceSeed
-				? Messages.createdWithSeed(displayName(), seed)
-				: Messages.created(displayName()));
+		broadcast(Messages.created(displayName()));
 		if (theme != WorldTheme.NORMAL) {
 			broadcast(Messages.themeNotice(theme));
 		}

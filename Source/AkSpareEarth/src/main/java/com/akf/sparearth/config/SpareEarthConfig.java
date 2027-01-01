@@ -35,7 +35,6 @@ public final class SpareEarthConfig {
 	public boolean allowSetRespawnInResourceWorld = false;
 	public boolean allowPortals = false;
 	public int enterPermissionLevel = 0;
-	public int enterCooldownSeconds = 0;
 	public int stayLimitMinutes = 90;
 	/** 管理者（権限 2 以上・ソロプレイの持ち主）とスペクテイターを滞在時間の制限から外すか（基本設計 8.6）。 */
 	public boolean stayLimitExemptAdmins = false;
@@ -45,7 +44,6 @@ public final class SpareEarthConfig {
 	public int stayRecoveryPercent = 100;
 	/** 入場するたびに、出現位置を決まった位置から最大この距離までずらす（基本設計 4.1）。0 でずらさない。 */
 	public int spawnSpreadRadius = 0;
-	public boolean announceSeed = false;
 	public boolean sleepSkipsNight = true;
 	public boolean disableJourneyMap = true;
 	/** 入場用ポータルの中の色（#RRGGBB）。クライアント側で使う（詳細設計 12.1）。 */
@@ -115,7 +113,7 @@ public final class SpareEarthConfig {
 	/** endWorldBorderDiameter の下限。 */
 	public static final int MIN_END_WORLD_BORDER_DIAMETER = 4000;
 	/** 名前の長さの上限（書式・コマンドの名前とも）。 */
-	public static final int WORLD_NAME_MAX_LENGTH = 64;
+	public static final int WORLD_NAME_MAX_LENGTH = 32;
 
 	/** 名前として使えるか（空白だけ・長すぎるものは使えない）。 */
 	public static boolean isValidWorldName(String text) {

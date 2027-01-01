@@ -12,7 +12,6 @@ public enum ResourceEntryResult {
 	CLOSED,
 	/** 設定で使えない。 */
 	DISABLED,
-	COOLDOWN,
 	/** この世代の滞在時間を使い切った。 */
 	STAY_USED_UP,
 	/** 生成の失敗、待っている間のログオフなど。 */

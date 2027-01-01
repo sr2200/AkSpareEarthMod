@@ -56,7 +56,6 @@ class ConfigManagerTest {
 		c.warningSeconds = 3601;
 		c.worldBorderDiameter = 999;
 		c.enterPermissionLevel = 5;
-		c.enterCooldownSeconds = 86401;
 		c.stayLimitMinutes = 1441;
 		c.spawnSpreadRadius = 10001;
 		c.netherEmptyGraceSeconds = 3601;
@@ -79,7 +78,6 @@ class ConfigManagerTest {
 		assertEquals(d.warningSeconds, c.warningSeconds);
 		assertEquals(d.worldBorderDiameter, c.worldBorderDiameter);
 		assertEquals(d.enterPermissionLevel, c.enterPermissionLevel);
-		assertEquals(d.enterCooldownSeconds, c.enterCooldownSeconds);
 		assertEquals(d.stayLimitMinutes, c.stayLimitMinutes);
 		assertEquals(d.spawnSpreadRadius, c.spawnSpreadRadius);
 		assertEquals(d.netherEmptyGraceSeconds, c.netherEmptyGraceSeconds);
@@ -104,7 +102,6 @@ class ConfigManagerTest {
 		c.warningSeconds = 3600;
 		c.worldBorderDiameter = 1000;
 		c.enterPermissionLevel = 4;
-		c.enterCooldownSeconds = 86400;
 		c.stayLimitMinutes = 0;
 		c.spawnSpreadRadius = 10000;
 		c.netherIntervalMinutes = 525600;
@@ -119,7 +116,6 @@ class ConfigManagerTest {
 		assertEquals(3600, c.warningSeconds);
 		assertEquals(1000, c.worldBorderDiameter);
 		assertEquals(4, c.enterPermissionLevel);
-		assertEquals(86400, c.enterCooldownSeconds);
 		assertEquals(0, c.stayLimitMinutes);
 		assertEquals(10000, c.spawnSpreadRadius);
 		assertEquals(525600, c.netherIntervalMinutes);

@@ -128,12 +128,10 @@ P . . P
 | `allowSetRespawnInResourceWorld` | `false` | 資源ワールドでリスポーン地点の設定を許すか |
 | `allowPortals` | `false` | 資源ワールドでネザーポータル・エンドポータルを使えるようにするか |
 | `enterPermissionLevel` | `0` | `/akspareearth enter` に必要な権限レベル |
-| `enterCooldownSeconds` | `0` | 入場のクールダウン（秒） |
 | `stayLimitMinutes` | `90` | 一度に滞在できる時間（分、実時間）。0 で制限しない |
 | `stayLimitExemptAdmins` | `false` | 管理者とスペクテイターを滞在時間の制限から外すか |
 | `stayCarryOver` | `true` | 同じ世代に入り直した時、使った時間の続きから数えるか。`false` なら 0 から |
 | `stayRecoveryPercent` | `100` | 外にいる 1 分で、使った滞在時間が戻る割合（%）。0 で戻らない |
-| `announceSeed` | `false` | 世代を作ったときにシード値をチャットに出すか |
 | `sleepSkipsNight` | `true` | 資源ワールドで 1 人でも寝たら朝にするか |
 | `disableJourneyMap` | `true` | 資源ワールドで JourneyMap の地図・ミニマップを使えなくするか |
 | `worldName` | `"資源ワールド 第 {n} 世代"` | 資源ワールドの名前（メッセージ・ボスバーに出る）。`{n}` は世代番号。デフォルトのままなら、英語のクライアントでは「Resource World #1」と出る |
@@ -150,7 +148,7 @@ P . . P
 | `endWorldName` | `"資源エンド 第 {n} 世代"` | 資源エンドの名前 |
 | `endPortalColor` | `"#DCD68C"` | 資源エンド用の入場用ポータルの色。クライアント側の設定 |
 
-- 上の表のうち `nether`・`end` で始まらない項目は資源ワールド用。ただし `allowSetRespawnInResourceWorld`・`allowPortals`・`enterPermissionLevel`・`enterCooldownSeconds`・`stayLimitExemptAdmins`・`stayCarryOver`・`stayRecoveryPercent`・`announceSeed`・`disableJourneyMap` は資源ネザー・資源エンドにも効く。
+- 上の表のうち `nether`・`end` で始まらない項目は資源ワールド用。ただし `allowSetRespawnInResourceWorld`・`allowPortals`・`enterPermissionLevel`・`stayLimitExemptAdmins`・`stayCarryOver`・`stayRecoveryPercent`・`disableJourneyMap` は資源ネザー・資源エンドにも効く。
 
 - メッセージ・設定画面は日本語と英語（クライアントの言語に合わせる）。本 Mod を入れていないクライアントでは日本語で出る。
 - 本 Mod を入れていないクライアントでは、ポータルはネザーポータルと同じ紫で見える。

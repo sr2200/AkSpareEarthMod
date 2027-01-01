@@ -160,12 +160,10 @@ D . . D      いちばん小さい形で、ネザライトブロック 4・ダ�
 | `allowSetRespawnInResourceWorld` | `false` | 資源ワールドでリスポーン地点を決められるようにする |
 | `allowPortals` | `false` | 資源ワールドでネザーポータル・エンドポータルを使えるようにする |
 | `enterPermissionLevel` | `0` | `/akspareearth enter` に要る権限レベル |
-| `enterCooldownSeconds` | `0` | 入ってから次に入れるまでの秒数 |
 | `stayLimitMinutes` | `90` | 一度に入っていられる時間（分、実時間）。0 で制限しない |
 | `stayLimitExemptAdmins` | `false` | 管理者とスペクテイターを滞在時間の制限から外す |
 | `stayCarryOver` | `true` | 入り直した時、使った時間の続きから数える（false なら 0 から） |
 | `stayRecoveryPercent` | `100` | 外にいる 1 分で、使った滞在時間が戻る割合（%） |
-| `announceSeed` | `false` | 世代を作った時にシード値をチャットに出す |
 | `sleepSkipsNight` | `true` | 資源ワールドで 1 人でも寝たら朝にする |
 | `disableJourneyMap` | `true` | 資源ワールドで JourneyMap の地図・ミニマップを使えなくする |
 | `worldName` | `"資源ワールド 第 {n} 世代"` | 資源ワールドの名前（`{n}` は世代の番号）。このままなら、英語では「Resource World #1」と出る |
