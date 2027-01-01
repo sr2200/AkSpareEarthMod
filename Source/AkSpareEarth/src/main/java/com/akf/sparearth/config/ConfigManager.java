@@ -14,12 +14,12 @@ import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
 import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** 設定ファイル config/ak_spare_earth.json の読み書きと値のチェック（詳細設計 11章）。 */
 public final class ConfigManager {
@@ -73,10 +73,7 @@ public final class ConfigManager {
 
 		SpareEarthConfig loaded = new SpareEarthConfig();
 		boolean rewrite = false;
-		for (Field field : SpareEarthConfig.class.getDeclaredFields()) {
-			if (Modifier.isStatic(field.getModifiers())) {
-				continue;
-			}
+		for (Field field : SpareEarthConfig.FIELDS) {
 			JsonElement value = json.get(field.getName());
 			if (value == null) {
 				rewrite = true;  // 足りない項目はデフォルト値のまま、あとで書き足す
@@ -210,7 +207,7 @@ public final class ConfigManager {
 			warn(key, value);
 			return def;
 		}
-		return value.trim().toUpperCase(java.util.Locale.ROOT);
+		return value.trim().toUpperCase(Locale.ROOT);
 	}
 
 	private static String name(String key, String value, String def) {

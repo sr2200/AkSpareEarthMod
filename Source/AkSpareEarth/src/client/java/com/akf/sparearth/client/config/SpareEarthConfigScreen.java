@@ -1,16 +1,17 @@
 package com.akf.sparearth.client.config;
 
 import com.akf.sparearth.ModConstants;
+import com.akf.sparearth.client.portal.SparePortalClient;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.config.DeletionTiming;
 import com.akf.sparearth.config.SpareEarthConfig;
+import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.world.ResourceWorldManager;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.LabelOption;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
-import com.akf.sparearth.client.portal.SparePortalClient;
 import dev.isxander.yacl3.api.controller.ColorControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerFieldControllerBuilder;
@@ -25,6 +26,7 @@ import net.minecraft.network.chat.Component;
 import java.awt.Color;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
  * YACL で設定画面を組み立てる（詳細設計 11.4）。YACL のクラスを参照するのはこのクラスだけ。
@@ -58,30 +60,18 @@ public final class SpareEarthConfigScreen {
 		}
 
 		// ---- 削除タイミング ----
-		deletion.option(Option.<DeletionTiming>createBuilder()
-				.name(t("deletionTiming", "削除タイミング"))
-				.description(OptionDescription.of(t("deletionTiming.desc",
-						"ON_EMPTY：全員いなくなってから / ON_SERVER_STOP：サーバー停止時 / INTERVAL：一定時間ごと / DAILY：毎日決まった時刻 / MANUAL：コマンドだけ")))
-				.binding(defaults.deletionTiming, () -> edit.deletionTiming, v -> edit.deletionTiming = v)
-				.controller(opt -> EnumControllerBuilder.create(opt).enumClass(DeletionTiming.class))
-				.build());
+		deletion.option(timingOption("deletionTiming", "削除タイミング",
+				"ON_EMPTY：全員いなくなってから / ON_SERVER_STOP：サーバー停止時 / INTERVAL：一定時間ごと / DAILY：毎日決まった時刻 / MANUAL：コマンドだけ",
+				defaults.deletionTiming, () -> edit.deletionTiming, v -> edit.deletionTiming = v));
 		deletion.option(intOption("emptyGraceSeconds", "全員いなくなってから削除するまでの秒数",
 				"ON_EMPTY のとき、資源ワールドから全員いなくなってから削除するまでの秒数",
 				0, 3600, defaults.emptyGraceSeconds, () -> edit.emptyGraceSeconds, v -> edit.emptyGraceSeconds = v));
 		deletion.option(intOption("intervalMinutes", "リセット間隔（分）",
 				"INTERVAL のときのリセット間隔（分、実時間）",
 				5, 525600, defaults.intervalMinutes, () -> edit.intervalMinutes, v -> edit.intervalMinutes = v));
-		deletion.option(Option.<String>createBuilder()
-				.name(t("dailyResetTime", "毎日のリセット時刻"))
-				.description(OptionDescription.of(t("dailyResetTime.desc",
-						"DAILY のときのリセット時刻（HH:mm、サーバーのローカル時刻）。読めない値は保存されません")))
-				.binding(defaults.dailyResetTime, () -> edit.dailyResetTime, v -> {
-					if (SpareEarthConfig.parseTime(v) != null) {
-						edit.dailyResetTime = v.trim();
-					}
-				})
-				.controller(StringControllerBuilder::create)
-				.build());
+		deletion.option(timeOption("dailyResetTime", "毎日のリセット時刻",
+				"DAILY のときのリセット時刻（HH:mm、サーバーのローカル時刻）。読めない値は保存されません",
+				defaults.dailyResetTime, () -> edit.dailyResetTime, v -> edit.dailyResetTime = v));
 		deletion.option(intOption("warningSeconds", "削除予告を始める秒数",
 				"INTERVAL / DAILY のとき、削除の何秒前から予告するか（0 で予告しない）",
 				0, 3600, defaults.warningSeconds, () -> edit.warningSeconds, v -> edit.warningSeconds = v));
@@ -122,35 +112,18 @@ public final class SpareEarthConfigScreen {
 				defaults.sleepSkipsNight, () -> edit.sleepSkipsNight, v -> edit.sleepSkipsNight = v));
 
 		// ---- その他 ----
-		other.option(Option.<String>createBuilder()
-				.name(t("worldName", "資源ワールドの名前"))
-				.description(OptionDescription.of(t("worldName.desc",
-						"メッセージやボスバーに出す名前。{n} は世代番号になる。/akspareearth name で付けた名前があればそちらが優先される。空・"
-								+ SpareEarthConfig.WORLD_NAME_MAX_LENGTH + " 文字を超える値は保存されません")))
-				.binding(defaults.worldName, () -> edit.worldName, v -> {
-					if (SpareEarthConfig.isValidWorldName(v)) {
-						edit.worldName = v.trim();
-					}
-				})
-				.controller(StringControllerBuilder::create)
-				.build());
+		other.option(nameOption("worldName", "資源ワールドの名前",
+				"メッセージやボスバーに出す名前。{n} は世代番号になる。/akspareearth name で付けた名前があればそちらが優先される。空・"
+						+ SpareEarthConfig.WORLD_NAME_MAX_LENGTH + " 文字を超える値は保存されません",
+				defaults.worldName, () -> edit.worldName, v -> edit.worldName = v));
 		other.option(intOption("worldBorderDiameter", "ワールドボーダーの直径",
 				"資源ワールドのワールドボーダーの直径（ブロック）。次の世代から反映される",
 				1000, 59999968, defaults.worldBorderDiameter, () -> edit.worldBorderDiameter, v -> edit.worldBorderDiameter = v));
-		other.option(Option.<String>createBuilder()
-				.name(t("terrainPreset", "資源ワールドの地形タイプ"))
-				.description(OptionDescription.of(t("terrainPreset.desc",
-						"ワールドプリセットの ID。minecraft:normal（標準）・minecraft:large_biomes（大きなバイオーム）・"
-								+ "minecraft:amplified（アンプリファイド）など。データパックや他の Mod のプリセットも書ける。"
-								+ "次の世代から反映される。スーパーフラット・デバッグ・無い ID のときは標準の地形で作る")))
-				.binding(defaults.terrainPreset, () -> edit.terrainPreset, v -> {
-					String id = SpareEarthConfig.normalizePresetId(v);
-					if (id != null) {
-						edit.terrainPreset = id;
-					}
-				})
-				.controller(StringControllerBuilder::create)
-				.build());
+		other.option(presetOption("terrainPreset", "資源ワールドの地形タイプ",
+				"ワールドプリセットの ID。minecraft:normal（標準）・minecraft:large_biomes（大きなバイオーム）・"
+						+ "minecraft:amplified（アンプリファイド）など。データパックや他の Mod のプリセットも書ける。"
+						+ "次の世代から反映される。スーパーフラット・デバッグ・無い ID のときは標準の地形で作る",
+				defaults.terrainPreset, () -> edit.terrainPreset, v -> edit.terrainPreset = v));
 		other.option(intOption("themeChancePercent", "世代にテーマが付く確率（%）",
 				"資源ワールドを作り直すたびに、この確率で「険しい山」「広い大地」「遺跡」「鉱脈」「宝石」のどれかのテーマが付く。0 で付かない。付けるテーマは設定ファイルの themes で選べる。次の世代から反映される",
 				0, 100, defaults.themeChancePercent, () -> edit.themeChancePercent, v -> edit.themeChancePercent = v));
@@ -163,15 +136,9 @@ public final class SpareEarthConfigScreen {
 		other.option(boolOption("disableJourneyMap", "資源ワールドで JourneyMap の地図を使えなくする",
 				"JourneyMap のサーバー設定に、資源ワールドの地図・ミニマップを無効にする値を書き込む。オフにしても書き込んだ値は戻さない",
 				defaults.disableJourneyMap, () -> edit.disableJourneyMap, v -> edit.disableJourneyMap = v));
-		other.option(Option.<Color>createBuilder()
-				.name(t("portalColor", "入場用ポータルの色"))
-				.description(OptionDescription.of(t("portalColor.desc",
-						"ネザライトブロックとダイヤブロックで作った入場用ポータルの中と粒子の色。この項目は自分の画面だけに反映される（マルチプレイでも同じ）")))
-				.binding(new Color(defaults.portalRgb()),
-						() -> new Color(edit.portalRgb()),
-						v -> edit.portalColor = SpareEarthConfig.formatColor(v.getRGB()))
-				.controller(opt -> ColorControllerBuilder.create(opt).allowAlpha(false))
-				.build());
+		other.option(colorOption("portalColor", "入場用ポータルの色",
+				"ネザライトブロックとダイヤブロックで作った入場用ポータルの中と粒子の色。この項目は自分の画面だけに反映される（マルチプレイでも同じ）",
+				ResourceDimension.OVERWORLD, defaults, edit, v -> edit.portalColor = v));
 
 		// ---- 資源ネザー（資源ワールドとは別に管理する。基本設計 9.2） ----
 		ConfigCategory.Builder nether = ConfigCategory.createBuilder()
@@ -179,30 +146,18 @@ public final class SpareEarthConfigScreen {
 		nether.option(boolOption("netherEnabled", "資源ネザーを使う",
 				"オフにすると、資源ネザーに入れなくなり、今の世代も削除する（中にいる人は戻される）",
 				defaults.netherEnabled, () -> edit.netherEnabled, v -> edit.netherEnabled = v));
-		nether.option(Option.<DeletionTiming>createBuilder()
-				.name(t("netherDeletionTiming", "削除タイミング"))
-				.description(OptionDescription.of(t("netherDeletionTiming.desc",
-						"資源ネザーの削除タイミング。選び方は資源ワールドと同じ")))
-				.binding(defaults.netherDeletionTiming, () -> edit.netherDeletionTiming, v -> edit.netherDeletionTiming = v)
-				.controller(opt -> EnumControllerBuilder.create(opt).enumClass(DeletionTiming.class))
-				.build());
+		nether.option(timingOption("netherDeletionTiming", "削除タイミング",
+				"資源ネザーの削除タイミング。選び方は資源ワールドと同じ",
+				defaults.netherDeletionTiming, () -> edit.netherDeletionTiming, v -> edit.netherDeletionTiming = v));
 		nether.option(intOption("netherEmptyGraceSeconds", "全員いなくなってから削除するまでの秒数",
 				"ON_EMPTY のとき、資源ネザーから全員いなくなってから削除するまでの秒数",
 				0, 3600, defaults.netherEmptyGraceSeconds, () -> edit.netherEmptyGraceSeconds, v -> edit.netherEmptyGraceSeconds = v));
 		nether.option(intOption("netherIntervalMinutes", "リセット間隔（分）",
 				"INTERVAL のときのリセット間隔（分、実時間）",
 				5, 525600, defaults.netherIntervalMinutes, () -> edit.netherIntervalMinutes, v -> edit.netherIntervalMinutes = v));
-		nether.option(Option.<String>createBuilder()
-				.name(t("netherDailyResetTime", "毎日のリセット時刻"))
-				.description(OptionDescription.of(t("netherDailyResetTime.desc",
-						"DAILY のときのリセット時刻（HH:mm、サーバーのローカル時刻）。読めない値は保存されません")))
-				.binding(defaults.netherDailyResetTime, () -> edit.netherDailyResetTime, v -> {
-					if (SpareEarthConfig.parseTime(v) != null) {
-						edit.netherDailyResetTime = v.trim();
-					}
-				})
-				.controller(StringControllerBuilder::create)
-				.build());
+		nether.option(timeOption("netherDailyResetTime", "毎日のリセット時刻",
+				"DAILY のときのリセット時刻（HH:mm、サーバーのローカル時刻）。読めない値は保存されません",
+				defaults.netherDailyResetTime, () -> edit.netherDailyResetTime, v -> edit.netherDailyResetTime = v));
 		nether.option(intOption("netherWarningSeconds", "削除予告を始める秒数",
 				"INTERVAL / DAILY のとき、削除の何秒前から予告するか（0 で予告しない）",
 				0, 3600, defaults.netherWarningSeconds, () -> edit.netherWarningSeconds, v -> edit.netherWarningSeconds = v));
@@ -219,27 +174,13 @@ public final class SpareEarthConfigScreen {
 				"資源ネザーのワールドボーダーの直径（ブロック）。次の世代から反映される",
 				1000, 59999968, defaults.netherWorldBorderDiameter, () -> edit.netherWorldBorderDiameter,
 				v -> edit.netherWorldBorderDiameter = v));
-		nether.option(Option.<String>createBuilder()
-				.name(t("netherWorldName", "資源ネザーの名前"))
-				.description(OptionDescription.of(t("netherWorldName.desc",
-						"メッセージやボスバーに出す名前。{n} は世代番号になる。/akspareearth name nether で付けた名前があればそちらが優先される。空・"
-								+ SpareEarthConfig.WORLD_NAME_MAX_LENGTH + " 文字を超える値は保存されません")))
-				.binding(defaults.netherWorldName, () -> edit.netherWorldName, v -> {
-					if (SpareEarthConfig.isValidWorldName(v)) {
-						edit.netherWorldName = v.trim();
-					}
-				})
-				.controller(StringControllerBuilder::create)
-				.build());
-		nether.option(Option.<Color>createBuilder()
-				.name(t("netherPortalColor", "資源ネザー用の入場用ポータルの色"))
-				.description(OptionDescription.of(t("netherPortalColor.desc",
-						"ネザライトブロックと古代の残骸で作った入場用ポータルの中と粒子の色。この項目は自分の画面だけに反映される（マルチプレイでも同じ）")))
-				.binding(new Color(defaults.netherPortalRgb()),
-						() -> new Color(edit.netherPortalRgb()),
-						v -> edit.netherPortalColor = SpareEarthConfig.formatColor(v.getRGB()))
-				.controller(opt -> ColorControllerBuilder.create(opt).allowAlpha(false))
-				.build());
+		nether.option(nameOption("netherWorldName", "資源ネザーの名前",
+				"メッセージやボスバーに出す名前。{n} は世代番号になる。/akspareearth name nether で付けた名前があればそちらが優先される。空・"
+						+ SpareEarthConfig.WORLD_NAME_MAX_LENGTH + " 文字を超える値は保存されません",
+				defaults.netherWorldName, () -> edit.netherWorldName, v -> edit.netherWorldName = v));
+		nether.option(colorOption("netherPortalColor", "資源ネザー用の入場用ポータルの色",
+				"ネザライトブロックと古代の残骸で作った入場用ポータルの中と粒子の色。この項目は自分の画面だけに反映される（マルチプレイでも同じ）",
+				ResourceDimension.NETHER, defaults, edit, v -> edit.netherPortalColor = v));
 
 		// ---- 資源エンド（資源ワールド・資源ネザーとは別に管理する。基本設計 9.2） ----
 		ConfigCategory.Builder end = ConfigCategory.createBuilder()
@@ -247,30 +188,18 @@ public final class SpareEarthConfigScreen {
 		end.option(boolOption("endEnabled", "資源エンドを使う",
 				"オフにすると、資源エンドに入れなくなり、今の世代も削除する（中にいる人は戻される）",
 				defaults.endEnabled, () -> edit.endEnabled, v -> edit.endEnabled = v));
-		end.option(Option.<DeletionTiming>createBuilder()
-				.name(t("endDeletionTiming", "削除タイミング"))
-				.description(OptionDescription.of(t("endDeletionTiming.desc",
-						"資源エンドの削除タイミング。選び方は資源ワールドと同じ")))
-				.binding(defaults.endDeletionTiming, () -> edit.endDeletionTiming, v -> edit.endDeletionTiming = v)
-				.controller(opt -> EnumControllerBuilder.create(opt).enumClass(DeletionTiming.class))
-				.build());
+		end.option(timingOption("endDeletionTiming", "削除タイミング",
+				"資源エンドの削除タイミング。選び方は資源ワールドと同じ",
+				defaults.endDeletionTiming, () -> edit.endDeletionTiming, v -> edit.endDeletionTiming = v));
 		end.option(intOption("endEmptyGraceSeconds", "全員いなくなってから削除するまでの秒数",
 				"ON_EMPTY のとき、資源エンドから全員いなくなってから削除するまでの秒数",
 				0, 3600, defaults.endEmptyGraceSeconds, () -> edit.endEmptyGraceSeconds, v -> edit.endEmptyGraceSeconds = v));
 		end.option(intOption("endIntervalMinutes", "リセット間隔（分）",
 				"INTERVAL のときのリセット間隔（分、実時間）",
 				5, 525600, defaults.endIntervalMinutes, () -> edit.endIntervalMinutes, v -> edit.endIntervalMinutes = v));
-		end.option(Option.<String>createBuilder()
-				.name(t("endDailyResetTime", "毎日のリセット時刻"))
-				.description(OptionDescription.of(t("endDailyResetTime.desc",
-						"DAILY のときのリセット時刻（HH:mm、サーバーのローカル時刻）。読めない値は保存されません")))
-				.binding(defaults.endDailyResetTime, () -> edit.endDailyResetTime, v -> {
-					if (SpareEarthConfig.parseTime(v) != null) {
-						edit.endDailyResetTime = v.trim();
-					}
-				})
-				.controller(StringControllerBuilder::create)
-				.build());
+		end.option(timeOption("endDailyResetTime", "毎日のリセット時刻",
+				"DAILY のときのリセット時刻（HH:mm、サーバーのローカル時刻）。読めない値は保存されません",
+				defaults.endDailyResetTime, () -> edit.endDailyResetTime, v -> edit.endDailyResetTime = v));
 		end.option(intOption("endWarningSeconds", "削除予告を始める秒数",
 				"INTERVAL / DAILY のとき、削除の何秒前から予告するか（0 で予告しない）",
 				0, 3600, defaults.endWarningSeconds, () -> edit.endWarningSeconds, v -> edit.endWarningSeconds = v));
@@ -288,27 +217,13 @@ public final class SpareEarthConfigScreen {
 						+ SpareEarthConfig.MIN_END_WORLD_BORDER_DIAMETER + " 以上。次の世代から反映される",
 				SpareEarthConfig.MIN_END_WORLD_BORDER_DIAMETER, 59999968, defaults.endWorldBorderDiameter,
 				() -> edit.endWorldBorderDiameter, v -> edit.endWorldBorderDiameter = v));
-		end.option(Option.<String>createBuilder()
-				.name(t("endWorldName", "資源エンドの名前"))
-				.description(OptionDescription.of(t("endWorldName.desc",
-						"メッセージやボスバーに出す名前。{n} は世代番号になる。/akspareearth name end で付けた名前があればそちらが優先される。空・"
-								+ SpareEarthConfig.WORLD_NAME_MAX_LENGTH + " 文字を超える値は保存されません")))
-				.binding(defaults.endWorldName, () -> edit.endWorldName, v -> {
-					if (SpareEarthConfig.isValidWorldName(v)) {
-						edit.endWorldName = v.trim();
-					}
-				})
-				.controller(StringControllerBuilder::create)
-				.build());
-		end.option(Option.<Color>createBuilder()
-				.name(t("endPortalColor", "資源エンド用の入場用ポータルの色"))
-				.description(OptionDescription.of(t("endPortalColor.desc",
-						"ネザライトブロックと紫珀ブロックで作った入場用ポータルの中と粒子の色。この項目は自分の画面だけに反映される（マルチプレイでも同じ）")))
-				.binding(new Color(defaults.endPortalRgb()),
-						() -> new Color(edit.endPortalRgb()),
-						v -> edit.endPortalColor = SpareEarthConfig.formatColor(v.getRGB()))
-				.controller(opt -> ColorControllerBuilder.create(opt).allowAlpha(false))
-				.build());
+		end.option(nameOption("endWorldName", "資源エンドの名前",
+				"メッセージやボスバーに出す名前。{n} は世代番号になる。/akspareearth name end で付けた名前があればそちらが優先される。空・"
+						+ SpareEarthConfig.WORLD_NAME_MAX_LENGTH + " 文字を超える値は保存されません",
+				defaults.endWorldName, () -> edit.endWorldName, v -> edit.endWorldName = v));
+		end.option(colorOption("endPortalColor", "資源エンド用の入場用ポータルの色",
+				"ネザライトブロックと紫珀ブロックで作った入場用ポータルの中と粒子の色。この項目は自分の画面だけに反映される（マルチプレイでも同じ）",
+				ResourceDimension.END, defaults, edit, v -> edit.endPortalColor = v));
 
 		return YetAnotherConfigLib.createBuilder()
 				.title(t("title", "AK Spare Earth の設定"))
@@ -321,6 +236,58 @@ public final class SpareEarthConfigScreen {
 				.save(() -> save(edit))
 				.build()
 				.generateScreen(parent);
+	}
+
+	private static Option<DeletionTiming> timingOption(String key, String name, String desc, DeletionTiming def,
+													   Supplier<DeletionTiming> getter, Consumer<DeletionTiming> setter) {
+		return Option.<DeletionTiming>createBuilder()
+				.name(t(key, name))
+				.description(OptionDescription.of(t(key + ".desc", desc)))
+				.binding(def, getter, setter)
+				.controller(opt -> EnumControllerBuilder.create(opt).enumClass(DeletionTiming.class))
+				.build();
+	}
+
+	private static Option<String> timeOption(String key, String name, String desc, String def,
+											 Supplier<String> getter, Consumer<String> setter) {
+		return textOption(key, name, desc, def, getter, setter, v -> SpareEarthConfig.parseTime(v) != null ? v.trim() : null);
+	}
+
+	private static Option<String> nameOption(String key, String name, String desc, String def,
+											 Supplier<String> getter, Consumer<String> setter) {
+		return textOption(key, name, desc, def, getter, setter, v -> SpareEarthConfig.isValidWorldName(v) ? v.trim() : null);
+	}
+
+	private static Option<String> presetOption(String key, String name, String desc, String def,
+											   Supplier<String> getter, Consumer<String> setter) {
+		return textOption(key, name, desc, def, getter, setter, SpareEarthConfig::normalizePresetId);
+	}
+
+	/** @param normalize 保存する形に整える。使えない値なら null（その値は保存しない） */
+	private static Option<String> textOption(String key, String name, String desc, String def,
+											 Supplier<String> getter, Consumer<String> setter, UnaryOperator<String> normalize) {
+		return Option.<String>createBuilder()
+				.name(t(key, name))
+				.description(OptionDescription.of(t(key + ".desc", desc)))
+				.binding(def, getter, v -> {
+					String normalized = normalize.apply(v);
+					if (normalized != null) {
+						setter.accept(normalized);
+					}
+				})
+				.controller(StringControllerBuilder::create)
+				.build();
+	}
+
+	private static Option<Color> colorOption(String key, String name, String desc, ResourceDimension dimension,
+											 SpareEarthConfig defaults, SpareEarthConfig edit, Consumer<String> setter) {
+		return Option.<Color>createBuilder()
+				.name(t(key, name))
+				.description(OptionDescription.of(t(key + ".desc", desc)))
+				.binding(new Color(defaults.portalRgb(dimension)), () -> new Color(edit.portalRgb(dimension)),
+						v -> setter.accept(SpareEarthConfig.formatColor(v.getRGB())))
+				.controller(opt -> ColorControllerBuilder.create(opt).allowAlpha(false))
+				.build();
 	}
 
 	private static Option<Integer> intOption(String key, String name, String desc, int min, int max, int def,

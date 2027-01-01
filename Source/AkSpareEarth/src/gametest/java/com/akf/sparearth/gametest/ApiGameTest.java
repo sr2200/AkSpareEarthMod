@@ -1,7 +1,6 @@
 package com.akf.sparearth.gametest;
 
 import com.akf.sparearth.api.ResourceEntryResult;
-import com.akf.sparearth.api.ResourceLeaveReason;
 import com.akf.sparearth.api.ResourceWorldInfo;
 import com.akf.sparearth.api.ResourceWorldKind;
 import com.akf.sparearth.api.SpareEarthApi;

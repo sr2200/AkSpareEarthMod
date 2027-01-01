@@ -33,7 +33,7 @@ public abstract class ServerLevelMixin implements ResourceLevelExtension {
 	@Unique
 	private volatile boolean akse$discarding;
 
-	/** 世代のテーマ（VanillaWorldFactory が、チャンクを生成する前に入れる）。 */
+	/** 世代のテーマ（WorldFactory が、チャンクを生成する前に入れる）。 */
 	@Unique
 	private volatile WorldTheme akse$theme = WorldTheme.NORMAL;
 

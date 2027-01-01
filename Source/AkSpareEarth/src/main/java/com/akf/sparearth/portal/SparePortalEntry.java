@@ -2,7 +2,6 @@ package com.akf.sparearth.portal;
 
 import com.akf.sparearth.command.SpareEarthPermissions;
 import com.akf.sparearth.config.ConfigManager;
-import com.akf.sparearth.player.EntrySource;
 import com.akf.sparearth.player.LeaveReason;
 import com.akf.sparearth.text.Messages;
 import com.akf.sparearth.world.ResourceDimension;
@@ -54,7 +53,7 @@ public final class SparePortalEntry {
 				player.sendSystemMessage(Messages.portalNoPermission(manager.displayName()));
 				continue;
 			}
-			manager.entryService().enter(player, EntrySource.PORTAL);
+			manager.entryService().enter(player);
 		}
 	}
 }

@@ -5,6 +5,7 @@ import com.akf.sparearth.player.EntryPoint;
 import com.akf.sparearth.player.ReturnKind;
 import com.akf.sparearth.player.StayRecord;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -29,6 +30,14 @@ import java.util.UUID;
  * 値を変えたら必ず setDirty() を呼ぶ。
  */
 public final class ResourceWorldState extends SavedData {
+	/** 1 つの group には 16 項目までしか書けないので、残りをまとめたもの。ファイルの中では、ほかの項目と同じ段に並ぶ。 */
+	private record More(Optional<String> theme, Optional<Long> countFrom) {
+		static final MapCodec<More> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+				Codec.STRING.optionalFieldOf("theme").forGetter(More::theme),
+				Codec.LONG.optionalFieldOf("countFrom").forGetter(More::countFrom)
+		).apply(i, More::new));
+	}
+
 	public static final Codec<ResourceWorldState> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.LONG.optionalFieldOf("generation", 0L).forGetter(s -> s.generation),
 			WorldStatus.CODEC.optionalFieldOf("status", WorldStatus.NONE).forGetter(s -> s.status),
@@ -49,7 +58,7 @@ public final class ResourceWorldState extends SavedData {
 			Codec.LONG.optionalFieldOf("expireAt").forGetter(s -> Optional.ofNullable(s.expireAt)),
 			Codec.unboundedMap(UUIDUtil.STRING_CODEC, StayRecord.CODEC).optionalFieldOf("stays", Map.of())
 					.forGetter(s -> s.stays),
-			Codec.STRING.optionalFieldOf("theme").forGetter(s -> Optional.ofNullable(s.theme))
+			More.CODEC.forGetter(s -> new More(Optional.ofNullable(s.theme), Optional.ofNullable(s.countFrom)))
 	).apply(i, ResourceWorldState::new));
 
 	/** 次元ごとの保存先。資源ワールドは state.dat（前の版と同じ）、資源ネザーは nether_state.dat。 */
@@ -70,6 +79,8 @@ public final class ResourceWorldState extends SavedData {
 	public long createdAt;
 	/** 削除予定時刻（エポックミリ秒。INTERVAL / DAILY のときだけ。それ以外は 0）。 */
 	public long deleteAt;
+	/** 削除の予告を取り消したときの、次の周期の数え始め（エポックミリ秒）。無ければ createdAt から数える。世代を作るときに消す。 */
+	public @Nullable Long countFrom;
 	/** reset &lt;seed&gt; で指定された、次の世代のシード値。使ったら消す。 */
 	public @Nullable Long nextSeed;
 	/** 資源ワールドの出現位置。 */
@@ -111,7 +122,7 @@ public final class ResourceWorldState extends SavedData {
 							   Optional<Long> nextSeed, Optional<BlockPos> spawnPos, Optional<BlockPos> returnPortal,
 							   Map<UUID, ReturnKind> pendingNotify, Map<UUID, EntryPoint> entryPoints,
 							   Map<UUID, Long> lastEntry, Optional<String> customName, Optional<String> terrainPreset,
-							   Optional<Long> expireAt, Map<UUID, StayRecord> stays, Optional<String> theme) {
+							   Optional<Long> expireAt, Map<UUID, StayRecord> stays, More more) {
 		this.generation = generation;
 		this.status = status;
 		this.seed = seed;
@@ -127,7 +138,8 @@ public final class ResourceWorldState extends SavedData {
 		this.terrainPreset = terrainPreset.orElse(null);
 		this.expireAt = expireAt.orElse(null);
 		this.stays = new HashMap<>(stays);
-		this.theme = theme.orElse(null);
+		this.theme = more.theme().orElse(null);
+		this.countFrom = more.countFrom().orElse(null);
 	}
 
 	/** 今の世代のテーマ。無い・知らない名前なら平常。 */

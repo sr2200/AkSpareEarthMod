@@ -4,7 +4,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
@@ -71,26 +70,6 @@ public class StayLimitGameTest implements FabricClientGameTest {
 			playerCommand(ctx, "akspareearth leave");
 			waitOutside(server, 200);
 		}
-	}
-
-	/** 資源ワールドの中で死なせて、死亡画面が出るのを待つ。 */
-	private static void dieInResource(ClientGameTestContext ctx, TestServerContext server) {
-		server.runCommand("gamemode survival " + PLAYER);
-		// 次元を移った直後は、クライアントの読み込みが終わるまで無敵（バニラ）。終わってから /kill する
-		server.waitFor(s -> !player(s).isChangingDimension() && player(s).connection.hasClientLoaded(), 200);
-		server.runCommand("kill " + PLAYER);
-		ctx.waitTicks(10);
-		String afterKill = server.computeOnServer(s -> describe(player(s)));
-		check(server.computeOnServer(s -> player(s).isDeadOrDying()), "player should be dead after /kill: " + afterKill);
-		ctx.waitFor(mc -> mc.gui.screen() instanceof DeathScreen, 200);
-	}
-
-	/** クライアント側でも生き返り、死亡画面が閉じたか。サーバー側の通信のプレイヤーも新しいものか。 */
-	private static void waitRespawnedOnClient(ClientGameTestContext ctx, TestServerContext server) {
-		ctx.waitFor(mc -> !(mc.gui.screen() instanceof DeathScreen) && mc.player != null && mc.player.isAlive(), 200);
-		// 通信側（connection.player）がプレイヤー一覧の新しいプレイヤーと同じか
-		check(server.computeOnServer(s -> player(s).connection.player == player(s)),
-				"connection.player should be the respawned player");
 	}
 
 	private static void enterFrom(ClientGameTestContext ctx, TestServerContext server) {

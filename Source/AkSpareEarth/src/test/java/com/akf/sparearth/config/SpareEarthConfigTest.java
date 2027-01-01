@@ -39,9 +39,9 @@ class SpareEarthConfigTest {
 	@Test
 	void portalRgbFallsBackToDefault() {
 		SpareEarthConfig c = new SpareEarthConfig();
-		assertEquals(0x5DBB3F, c.portalRgb());
-		assertEquals(0xE0522C, c.netherPortalRgb());
-		assertEquals(0xDCD68C, c.endPortalRgb());
+		assertEquals(0x5DBB3F, c.portalRgb(ResourceDimension.OVERWORLD));
+		assertEquals(0xE0522C, c.portalRgb(ResourceDimension.NETHER));
+		assertEquals(0xDCD68C, c.portalRgb(ResourceDimension.END));
 
 		c.portalColor = "#112233";
 		c.netherPortalColor = "#445566";
@@ -49,14 +49,13 @@ class SpareEarthConfigTest {
 		assertEquals(0x112233, c.portalRgb(ResourceDimension.OVERWORLD));
 		assertEquals(0x445566, c.portalRgb(ResourceDimension.NETHER));
 		assertEquals(0x778899, c.portalRgb(ResourceDimension.END));
-		assertEquals(0x112233, c.portalRgb(null));
 
 		c.portalColor = "red";
 		c.netherPortalColor = null;
 		c.endPortalColor = "#12";
-		assertEquals(0x5DBB3F, c.portalRgb());
-		assertEquals(0xE0522C, c.netherPortalRgb());
-		assertEquals(0xDCD68C, c.endPortalRgb());
+		assertEquals(0x5DBB3F, c.portalRgb(ResourceDimension.OVERWORLD));
+		assertEquals(0xE0522C, c.portalRgb(ResourceDimension.NETHER));
+		assertEquals(0xDCD68C, c.portalRgb(ResourceDimension.END));
 	}
 
 	@Test

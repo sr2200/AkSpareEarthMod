@@ -215,10 +215,10 @@ class LanguageFileTest {
 		assertTrue(problems.isEmpty(), String.join("\n", problems));
 	}
 
-	/** t(キー, 日本語)・intOption / boolOption(キー, 名前, 説明, ...) の呼び出しから、キーと日本語を読む。 */
+	/** t(キー, 日本語)・intOption など（キー, 名前, 説明, ...） の呼び出しから、キーと日本語を読む。 */
 	static Map<String, String> collectConfigScreen(String source) {
 		Map<String, String> found = new TreeMap<>();
-		Matcher m = Pattern.compile("\\b(t|intOption|boolOption)\\(").matcher(source);
+		Matcher m = Pattern.compile("\\b(t|(?:int|bool|timing|time|name|preset|color)Option)\\(").matcher(source);
 		while (m.find()) {
 			List<String> args = arguments(source, m.end());
 			if (m.group(1).equals("t")) {
