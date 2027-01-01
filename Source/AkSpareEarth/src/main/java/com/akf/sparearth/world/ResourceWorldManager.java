@@ -9,13 +9,14 @@ import com.akf.sparearth.config.DimensionSettings;
 import com.akf.sparearth.config.SpareEarthConfig;
 import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.data.WorldStatus;
+import com.akf.sparearth.mixin.MinecraftServerAccessor;
 import com.akf.sparearth.player.EntryService;
+import com.akf.sparearth.player.ForcedRespawn;
 import com.akf.sparearth.player.LeaveReason;
 import com.akf.sparearth.player.PlayerGuard;
 import com.akf.sparearth.player.StayTimer;
 import com.akf.sparearth.schedule.DeletionScheduler;
 import com.akf.sparearth.text.Messages;
-import com.akf.sparearth.mixin.MinecraftServerAccessor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -48,7 +49,7 @@ public final class ResourceWorldManager {
 	private final MinecraftServer server;
 	private final ResourceDimension dimension;
 	private final ResourceWorldState state;
-	private final WorldFactory factory = new VanillaWorldFactory();
+	private final WorldFactory factory = new WorldFactory();
 	private final EntryService entryService;
 	private final StayTimer stayTimer;
 	private final DeletionScheduler scheduler;
@@ -161,7 +162,10 @@ public final class ResourceWorldManager {
 
 	/** 今の世代の削除予定時刻（決まっていなければ 0）。 */
 	public long plannedDeleteAt() {
-		return state.expireAt != null ? state.expireAt : scheduler.computeDeleteAt(state.createdAt, settings());
+		if (state.expireAt != null) {
+			return state.expireAt;
+		}
+		return scheduler.computeDeleteAt(state.countFrom != null ? state.countFrom : state.createdAt, settings());
 	}
 
 	/** 設定で使えるようになっているか（資源ネザーは netherEnabled）。 */
@@ -182,7 +186,7 @@ public final class ResourceWorldManager {
 		long now = System.currentTimeMillis();
 		WorldStatus saved = state.status;
 
-		if (saved == WorldStatus.ACTIVE || saved == WorldStatus.PENDING_DELETE) {
+		if (saved.exists()) {
 			state.deleteAt = plannedDeleteAt();
 			boolean expired = (state.deleteAt > 0 && now >= state.deleteAt)
 					|| timing() == DeletionTiming.ON_SERVER_STOP  // 停止時に削除できなかった（クラッシュ）
@@ -270,6 +274,7 @@ public final class ResourceWorldManager {
 		state.spawnPos = null;
 		state.returnPortal = null;
 		state.customName = null;
+		state.countFrom = null;
 		state.expireAt = null;
 		state.stays.clear();
 		state.terrainPreset = dimension == ResourceDimension.OVERWORLD ? terrain.id().toString() : null;
@@ -318,7 +323,7 @@ public final class ResourceWorldManager {
 	 * @return 始めたら true。すでに削除中・未生成なら false
 	 */
 	public boolean startDeletion() {
-		if (state.status != WorldStatus.ACTIVE && state.status != WorldStatus.PENDING_DELETE) {
+		if (!state.status.exists()) {
 			return false;
 		}
 		if (level == null) {
@@ -361,7 +366,7 @@ public final class ResourceWorldManager {
 	private void retryUnload(ServerLevel target) {
 		for (ServerPlayer player : new ArrayList<>(target.players())) {
 			// 死亡画面のままの人などを、むりやり外へ出す
-			com.akf.sparearth.player.ForcedRespawn.respawn(player);
+			ForcedRespawn.respawn(player);
 		}
 		try {
 			factory.unload(server, target);
@@ -399,6 +404,7 @@ public final class ResourceWorldManager {
 		state.spawnPos = null;
 		state.returnPortal = null;
 		state.deleteAt = 0;
+		state.countFrom = null;
 		state.expireAt = null;
 		state.stays.clear();
 		state.setDirty();
@@ -417,9 +423,13 @@ public final class ResourceWorldManager {
 		if (state.status != WorldStatus.PENDING_DELETE) {
 			return false;
 		}
+		// 世代だけに決めた日時（expireAt）を取り消した時は、設定の周期を 1 回とばす必要は無い
+		long cancelledAt = state.expireAt != null ? 0 : state.deleteAt;
 		state.status = WorldStatus.ACTIVE;
 		state.expireAt = null;  // 取り消したあとは設定どおりに戻す
-		state.deleteAt = scheduler.nextDeleteAtAfterCancel(System.currentTimeMillis(), settings());
+		// 開き直したとき・設定を読み直したときも同じ時刻になるように、数え始めを保存する
+		state.countFrom = scheduler.countFromAfterCancel(System.currentTimeMillis(), cancelledAt, settings());
+		state.deleteAt = plannedDeleteAt();
 		state.setDirty();
 		scheduler.onCancelled();
 		return true;
@@ -433,7 +443,7 @@ public final class ResourceWorldManager {
 	 * @return 今の世代が無ければ false
 	 */
 	public boolean setExpiry(@Nullable Long expireAt) {
-		if (state.status != WorldStatus.ACTIVE && state.status != WorldStatus.PENDING_DELETE) {
+		if (!state.status.exists()) {
 			return false;
 		}
 		state.expireAt = expireAt;
@@ -445,7 +455,7 @@ public final class ResourceWorldManager {
 
 	/** 今の世代の寿命を延ばす。消える日時が無ければ今から数える。自動で消えない（MANUAL）なら何もしない。 */
 	public boolean extendLife(long millis) {
-		if (state.status != WorldStatus.ACTIVE && state.status != WorldStatus.PENDING_DELETE) {
+		if (!state.status.exists()) {
 			return false;
 		}
 		if (timing() == DeletionTiming.MANUAL) {
@@ -506,7 +516,7 @@ public final class ResourceWorldManager {
 		}
 		DeletionTiming timing = timing();
 		boolean deleteOnStop = timing == DeletionTiming.ON_SERVER_STOP || timing == DeletionTiming.ON_EMPTY;
-		if (deleteOnStop && (state.status == WorldStatus.ACTIVE || state.status == WorldStatus.PENDING_DELETE)) {
+		if (deleteOnStop && state.status.exists()) {
 			state.status = WorldStatus.DELETING;
 			state.setDirty();  // このあとのバニラの保存で書き込まれる
 			if (level != null) {
@@ -547,7 +557,7 @@ public final class ResourceWorldManager {
 			stayTimer.clearAll();
 			return;
 		}
-		if (state.status == WorldStatus.ACTIVE || state.status == WorldStatus.PENDING_DELETE) {
+		if (state.status.exists()) {
 			state.deleteAt = plannedDeleteAt();
 			state.setDirty();
 			scheduler.onConfigReloaded();
@@ -583,7 +593,7 @@ public final class ResourceWorldManager {
 
 	/** 今の世代の名前を付ける。null なら設定の worldName に戻す。名前を付けられる世代が無ければ false。 */
 	public boolean rename(String name) {
-		if (state.status != WorldStatus.ACTIVE && state.status != WorldStatus.PENDING_DELETE) {
+		if (!state.status.exists()) {
 			return false;
 		}
 		state.customName = name != null ? name.trim() : null;
@@ -604,9 +614,5 @@ public final class ResourceWorldManager {
 	/** 世代の作成・削除・予告を知らせる（詳細設計 9.2。ソロプレイでは本人＝全員）。 */
 	public void broadcast(Component message) {
 		server.getPlayerList().broadcastSystemMessage(message, false);
-	}
-
-	public List<ServerPlayer> playersInside() {
-		return level != null ? new ArrayList<>(level.players()) : List.of();
 	}
 }

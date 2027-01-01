@@ -3,11 +3,14 @@ package com.akf.sparearth.config;
 import com.akf.sparearth.world.ResourceDimension;
 import net.minecraft.resources.Identifier;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -17,6 +20,10 @@ import java.util.List;
 public final class SpareEarthConfig {
 	/** 00:00〜23:59。STRICT にして 24:00 を認めない。 */
 	public static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
+
+	/** 設定の項目（static でないフィールド）。 */
+	static final List<Field> FIELDS = Arrays.stream(SpareEarthConfig.class.getDeclaredFields())
+			.filter(f -> !Modifier.isStatic(f.getModifiers())).toList();
 
 	public DeletionTiming deletionTiming = DeletionTiming.INTERVAL;
 	public int emptyGraceSeconds = 60;
@@ -95,6 +102,7 @@ public final class SpareEarthConfig {
 	public static final String DEFAULT_WORLD_NAME = "資源ワールド 第 {n} 世代";
 	public static final String DEFAULT_NETHER_WORLD_NAME = "資源ネザー 第 {n} 世代";
 	public static final String DEFAULT_END_WORLD_NAME = "資源エンド 第 {n} 世代";
+
 	/** 次元ごとの名前の書式のデフォルト。 */
 	public static String defaultWorldName(ResourceDimension dimension) {
 		return switch (dimension) {
@@ -152,34 +160,18 @@ public final class SpareEarthConfig {
 		return String.format("#%06X", rgb & 0xFFFFFF);
 	}
 
-	/** portalColor を 0xRRGGBB にする。読めなければデフォルトの色。 */
-	public int portalRgb() {
-		int rgb = parseColor(portalColor);
-		return rgb >= 0 ? rgb : parseColor(DEFAULT_PORTAL_COLOR);
-	}
-
-	/** netherPortalColor を 0xRRGGBB にする。読めなければデフォルトの色。 */
-	public int netherPortalRgb() {
-		int rgb = parseColor(netherPortalColor);
-		return rgb >= 0 ? rgb : parseColor(DEFAULT_NETHER_PORTAL_COLOR);
-	}
-
-	/** endPortalColor を 0xRRGGBB にする。読めなければデフォルトの色。 */
-	public int endPortalRgb() {
-		int rgb = parseColor(endPortalColor);
-		return rgb >= 0 ? rgb : parseColor(DEFAULT_END_PORTAL_COLOR);
-	}
-
-	/** その次元へ行く入場用ポータルの色（0xRRGGBB）。 */
+	/** その次元へ行く入場用ポータルの色（0xRRGGBB）。読めなければデフォルトの色。 */
 	public int portalRgb(ResourceDimension dimension) {
-		if (dimension == null) {
-			return portalRgb();
-		}
 		return switch (dimension) {
-			case OVERWORLD -> portalRgb();
-			case NETHER -> netherPortalRgb();
-			case END -> endPortalRgb();
+			case OVERWORLD -> colorOr(portalColor, DEFAULT_PORTAL_COLOR);
+			case NETHER -> colorOr(netherPortalColor, DEFAULT_NETHER_PORTAL_COLOR);
+			case END -> colorOr(endPortalColor, DEFAULT_END_PORTAL_COLOR);
 		};
+	}
+
+	private static int colorOr(String text, String fallback) {
+		int rgb = parseColor(text);
+		return rgb >= 0 ? rgb : parseColor(fallback);
 	}
 
 	/** ID として読めれば minecraft: を補った形（amplified → minecraft:amplified）、読めなければ null。 */
@@ -203,56 +195,17 @@ public final class SpareEarthConfig {
 		}
 	}
 
+	/** 全部の項目の写し。 */
 	public SpareEarthConfig copy() {
 		SpareEarthConfig c = new SpareEarthConfig();
-		c.deletionTiming = deletionTiming;
-		c.emptyGraceSeconds = emptyGraceSeconds;
-		c.intervalMinutes = intervalMinutes;
-		c.dailyResetTime = dailyResetTime;
-		c.warningSeconds = warningSeconds;
-		c.regenerateImmediately = regenerateImmediately;
-		c.worldBorderDiameter = worldBorderDiameter;
-		c.allowSetRespawnInResourceWorld = allowSetRespawnInResourceWorld;
-		c.allowPortals = allowPortals;
-		c.enterPermissionLevel = enterPermissionLevel;
-		c.enterCooldownSeconds = enterCooldownSeconds;
-		c.stayLimitMinutes = stayLimitMinutes;
-		c.stayLimitExemptAdmins = stayLimitExemptAdmins;
-		c.stayCarryOver = stayCarryOver;
-		c.stayRecoveryPercent = stayRecoveryPercent;
-		c.spawnSpreadRadius = spawnSpreadRadius;
-		c.announceSeed = announceSeed;
-		c.sleepSkipsNight = sleepSkipsNight;
-		c.disableJourneyMap = disableJourneyMap;
-		c.portalColor = portalColor;
-		c.worldName = worldName;
-		c.terrainPreset = terrainPreset;
-		c.themeChancePercent = themeChancePercent;
-		c.themes = new ArrayList<>(themes);
-		c.netherEnabled = netherEnabled;
-		c.netherDeletionTiming = netherDeletionTiming;
-		c.netherEmptyGraceSeconds = netherEmptyGraceSeconds;
-		c.netherIntervalMinutes = netherIntervalMinutes;
-		c.netherDailyResetTime = netherDailyResetTime;
-		c.netherWarningSeconds = netherWarningSeconds;
-		c.netherRegenerateImmediately = netherRegenerateImmediately;
-		c.netherWorldBorderDiameter = netherWorldBorderDiameter;
-		c.netherSpawnSpreadRadius = netherSpawnSpreadRadius;
-		c.netherStayLimitMinutes = netherStayLimitMinutes;
-		c.netherWorldName = netherWorldName;
-		c.netherPortalColor = netherPortalColor;
-		c.endEnabled = endEnabled;
-		c.endDeletionTiming = endDeletionTiming;
-		c.endEmptyGraceSeconds = endEmptyGraceSeconds;
-		c.endIntervalMinutes = endIntervalMinutes;
-		c.endDailyResetTime = endDailyResetTime;
-		c.endWarningSeconds = endWarningSeconds;
-		c.endRegenerateImmediately = endRegenerateImmediately;
-		c.endWorldBorderDiameter = endWorldBorderDiameter;
-		c.endSpawnSpreadRadius = endSpawnSpreadRadius;
-		c.endStayLimitMinutes = endStayLimitMinutes;
-		c.endWorldName = endWorldName;
-		c.endPortalColor = endPortalColor;
+		try {
+			for (Field field : FIELDS) {
+				Object value = field.get(this);
+				field.set(c, value instanceof List<?> list ? new ArrayList<>(list) : value);
+			}
+		} catch (IllegalAccessException e) {
+			throw new IllegalStateException(e);
+		}
 		return c;
 	}
 }

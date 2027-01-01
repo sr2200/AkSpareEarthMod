@@ -1,9 +1,9 @@
 package com.akf.sparearth.player;
 
 import com.akf.sparearth.AKSpareEarth;
+import com.akf.sparearth.ModConstants;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.config.SpareEarthConfig;
-import net.minecraft.network.chat.Component;
 import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.data.WorldStatus;
 import com.akf.sparearth.portal.ReturnPortal;
@@ -14,6 +14,7 @@ import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.world.ResourceWorldManager;
 import com.akf.sparearth.world.WorldTheme;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.PlayerSpawnFinder;
 import net.minecraft.server.level.ServerLevel;
@@ -83,8 +84,8 @@ public final class EntryService {
 
 	// ---- 入場（詳細設計 6.2） ----
 
-	public EntryResult enter(ServerPlayer player, EntrySource source) {
-		return enter(player, source, 0, new CompletableFuture<>());
+	public EntryResult enter(ServerPlayer player) {
+		return enter(player, 0, new CompletableFuture<>());
 	}
 
 	/**
@@ -92,7 +93,7 @@ public final class EntryService {
 	 * @param done        入り終わったら OK、入れなかったらその理由で完了する
 	 * @return 受け付けたら OK（まだ入っていない）
 	 */
-	public EntryResult enter(ServerPlayer player, EntrySource source, long extraStayMs, CompletableFuture<EntryResult> done) {
+	public EntryResult enter(ServerPlayer player, long extraStayMs, CompletableFuture<EntryResult> done) {
 		EntryResult accepted = request(player, extraStayMs, done);
 		if (accepted != EntryResult.OK) {
 			done.complete(accepted);
@@ -271,7 +272,7 @@ public final class EntryService {
 			player.sendSystemMessage(Messages.entryCancelledByReset(manager.displayName()));
 			return EntryResult.DELETING;
 		}
-		if (!player.isAlive() || com.akf.sparearth.ModConstants.isResourceLevel(player.level())) {
+		if (!player.isAlive() || ModConstants.isResourceLevel(player.level())) {
 			return EntryResult.FAILED;
 		}
 

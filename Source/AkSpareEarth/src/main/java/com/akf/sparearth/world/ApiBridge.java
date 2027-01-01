@@ -47,7 +47,7 @@ public final class ApiBridge {
 			case DISABLED -> ResourceEntryResult.DISABLED;
 			case COOLDOWN -> ResourceEntryResult.COOLDOWN;
 			case STAY_USED_UP -> ResourceEntryResult.STAY_USED_UP;
-			case NO_PERMISSION, FAILED -> ResourceEntryResult.FAILED;
+			case FAILED -> ResourceEntryResult.FAILED;
 		};
 	}
 

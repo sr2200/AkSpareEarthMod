@@ -1,6 +1,7 @@
 package com.akf.sparearth.schedule;
 
 import com.akf.sparearth.AKSpareEarth;
+import com.akf.sparearth.config.DeletionTiming;
 import com.akf.sparearth.config.DimensionSettings;
 import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.data.WorldStatus;
@@ -36,22 +37,22 @@ public final class DeletionScheduler {
 
 	// ---- 削除予定時刻 ----
 
-	/** 世代を作ったとき・設定を読み直したときの削除予定時刻（INTERVAL / DAILY 以外は 0）。 */
-	public long computeDeleteAt(long createdAt, DimensionSettings config) {
+	/** 数え始めの時刻（作成日時か、予告を取り消した時刻）から決まる削除予定時刻（INTERVAL / DAILY 以外は 0）。 */
+	public long computeDeleteAt(long countFrom, DimensionSettings config) {
 		return switch (config.deletionTiming()) {
-			case INTERVAL -> createdAt + config.intervalMinutes() * 60_000L;
-			case DAILY -> nextDailyReset(createdAt, config.dailyResetLocalTime());
+			case INTERVAL -> countFrom + config.intervalMinutes() * 60_000L;
+			case DAILY -> nextDailyReset(countFrom, config.dailyResetLocalTime());
 			default -> 0L;
 		};
 	}
 
-	/** reset cancel のあとの削除予定時刻（次の周期）。 */
-	public long nextDeleteAtAfterCancel(long now, DimensionSettings config) {
-		return switch (config.deletionTiming()) {
-			case INTERVAL -> now + config.intervalMinutes() * 60_000L;
-			case DAILY -> nextDailyReset(now + 1000L, config.dailyResetLocalTime());
-			default -> 0L;
-		};
+	/**
+	 * reset cancel のあとの、次の周期の数え始めの時刻。
+	 *
+	 * @param cancelledAt 取り消した削除の予定時刻。DAILY では、同じ日の同じ時刻をもう一度選ばないように、このあとから探す
+	 */
+	public long countFromAfterCancel(long now, long cancelledAt, DimensionSettings config) {
+		return config.deletionTiming() == DeletionTiming.DAILY ? Math.max(now, cancelledAt) : now;
 	}
 
 	/** time のあとで最初に来る resetTime（サーバーのタイムゾーン）。 */
@@ -120,7 +121,7 @@ public final class DeletionScheduler {
 
 	public void tickSecond() {
 		ResourceWorldState state = manager.state();
-		if (state.status != WorldStatus.ACTIVE && state.status != WorldStatus.PENDING_DELETE) {
+		if (!state.status.exists()) {
 			return;
 		}
 		ServerLevel level = manager.level();

@@ -16,6 +16,11 @@ public enum WorldStatus implements StringRepresentable {
 	/** 削除中。 */
 	DELETING;
 
+	/** 今ある世代か（稼働中・削除待ち）。 */
+	public boolean exists() {
+		return this == ACTIVE || this == PENDING_DELETE;
+	}
+
 	public static final Codec<WorldStatus> CODEC = StringRepresentable.fromEnum(WorldStatus::values);
 
 	@Override

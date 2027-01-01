@@ -51,6 +51,7 @@ class ResourceWorldStateTest {
 		s.customName = "採掘場";
 		s.terrainPreset = "minecraft:amplified";
 		s.theme = "rugged";
+		s.countFrom = 1_700_000_300_000L;
 		s.expireAt = 1_700_000_900_000L;
 		s.stays.put(a, new StayRecord(60_000, -5_000, 99L));
 
@@ -69,6 +70,7 @@ class ResourceWorldStateTest {
 		assertEquals("採掘場", r.customName);
 		assertEquals("minecraft:amplified", r.terrainPreset);
 		assertEquals("rugged", r.theme);
+		assertEquals(1_700_000_300_000L, r.countFrom);
 		assertEquals(1_700_000_900_000L, r.expireAt);
 		assertEquals(new StayRecord(60_000, -5_000, 99L), r.stays.get(a));
 	}
@@ -99,6 +101,7 @@ class ResourceWorldStateTest {
 		assertNull(r.terrainPreset);
 		assertEquals(com.akf.sparearth.world.WorldTheme.NORMAL, r.theme());
 		assertNull(r.expireAt);
+		assertNull(r.countFrom);
 		assertTrue(r.stays.isEmpty());
 		assertTrue(r.pendingNotify.isEmpty());
 		assertTrue(r.entryPoints.isEmpty());
@@ -114,7 +117,23 @@ class ResourceWorldStateTest {
 		assertFalse(tag.contains("customName"));
 		assertFalse(tag.contains("terrainPreset"));
 		assertFalse(tag.contains("theme"));
+		assertFalse(tag.contains("countFrom"));
 		assertFalse(tag.contains("expireAt"));
+	}
+
+	@Test
+	void themeStaysAtTheTopLevel() {
+		// theme と countFrom は別にまとめて読み書きするが、保存の形は前の版と同じ（入れ子にしない）
+		ResourceWorldState s = new ResourceWorldState();
+		s.theme = "rugged";
+		s.countFrom = 5L;
+		CompoundTag tag = (CompoundTag) encode(s);
+		assertTrue(tag.contains("theme"));
+		assertTrue(tag.contains("countFrom"));
+
+		CompoundTag old = new CompoundTag();
+		old.putString("theme", "rugged");
+		assertEquals("rugged", decode(old).theme);
 	}
 
 	@Test

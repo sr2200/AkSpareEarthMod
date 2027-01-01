@@ -4,6 +4,8 @@ import com.akf.sparearth.ModConstants;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.config.SpareEarthConfig;
 import com.akf.sparearth.data.ResourceWorldState;
+import com.akf.sparearth.data.WorldStatus;
+import com.akf.sparearth.world.ResourceDimension;
 import com.akf.sparearth.world.ResourceWorldManager;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -12,9 +14,14 @@ import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.locale.Language;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
@@ -99,11 +106,22 @@ final class TestSupport {
 
 	// ---- 設定 ----
 
+	/** writeConfig と同じ設定を、サーバーを動かさずに読み込ませる（ワールドを開き直す前に使う）。 */
+	static void writeConfigOffline(Map<String, Object> overrides) {
+		writeConfigFile(overrides);
+		check(ConfigManager.load(), "the config should be readable");
+	}
+
 	/**
 	 * デフォルト値に overrides を上書きした設定ファイルを書き、/akspareearth reload で読み直す。
 	 * 前のテストの設定は残らない。世代のテーマは、overrides に無ければ付けない。
 	 */
 	static void writeConfig(TestServerContext server, Map<String, Object> overrides) {
+		writeConfigFile(overrides);
+		server.runCommand("akspareearth reload");
+	}
+
+	private static void writeConfigFile(Map<String, Object> overrides) {
 		JsonObject json = GSON.toJsonTree(new SpareEarthConfig()).getAsJsonObject();
 		json.addProperty("themeChancePercent", 0);  // テーマは確率で決まるので、確かめるテストだけが付ける
 		for (Map.Entry<String, Object> e : overrides.entrySet()) {
@@ -119,7 +137,6 @@ final class TestSupport {
 		} catch (IOException e) {
 			throw new AssertionError("Could not write the config", e);
 		}
-		server.runCommand("akspareearth reload");
 	}
 
 	// ---- プレイヤー ----
@@ -166,8 +183,72 @@ final class TestSupport {
 				+ ", pos=" + player.position();
 	}
 
+	/** 資源ワールドの中で死なせて、死亡画面が出るのを待つ。 */
+	static void dieInResource(ClientGameTestContext ctx, TestServerContext server) {
+		server.runCommand("gamemode survival " + PLAYER);
+		// 次元を移った直後は、クライアントの読み込みが終わるまで無敵（バニラ）。終わってから /kill する
+		server.waitFor(s -> !player(s).isChangingDimension() && player(s).connection.hasClientLoaded(), 200);
+		server.runCommand("kill " + PLAYER);
+		ctx.waitTicks(10);
+		String afterKill = server.computeOnServer(s -> describe(player(s)));
+		check(server.computeOnServer(s -> player(s).isDeadOrDying()), "player should be dead after /kill: " + afterKill);
+		ctx.waitFor(mc -> mc.gui.screen() instanceof DeathScreen, 200);
+	}
+
+	/** クライアント側でも生き返り、死亡画面が閉じたか。サーバー側の通信のプレイヤーも新しいものか。 */
+	static void waitRespawnedOnClient(ClientGameTestContext ctx, TestServerContext server) {
+		ctx.waitFor(mc -> !(mc.gui.screen() instanceof DeathScreen) && mc.player != null && mc.player.isAlive(), 200);
+		// 通信側（connection.player）がプレイヤー一覧の新しいプレイヤーと同じか
+		check(server.computeOnServer(s -> player(s).connection.player == player(s)),
+				"connection.player should be the respawned player");
+	}
+
+	// ---- 資源ワールド ----
+
+	static ResourceWorldManager manager(MinecraftServer server, ResourceDimension dimension) {
+		return ResourceWorldManager.get(server, dimension);
+	}
+
 	static ResourceWorldState state(MinecraftServer server) {
-		return ResourceWorldManager.get(server, com.akf.sparearth.world.ResourceDimension.OVERWORLD).state();
+		return manager(server, ResourceDimension.OVERWORLD).state();
+	}
+
+	static void waitDeleted(TestServerContext server, ResourceDimension dimension) {
+		server.waitFor(s -> manager(s, dimension).state().status == WorldStatus.NONE, 20 * 60);
+	}
+
+	// ---- ポータル ----
+
+	/** 内側 width×height の枠を作り、火をつける。corner は左下のポータルブロックになる位置。 */
+	static void lightFrame(TestServerContext server, ResourceKey<Level> level, BlockPos corner, int width, int height,
+						   String topBottom, String sides) {
+		for (int i = 0; i < width; i++) {
+			server.runCommand(setblock(level, corner.offset(i, -1, 0), topBottom));
+			server.runCommand(setblock(level, corner.offset(i, height, 0), topBottom));
+		}
+		for (int j = 0; j < height; j++) {
+			server.runCommand(setblock(level, corner.offset(-1, j, 0), sides));
+			server.runCommand(setblock(level, corner.offset(width, j, 0), sides));
+		}
+		server.runCommand(setblock(level, corner, "fire"));
+	}
+
+	static String setblock(ResourceKey<Level> level, BlockPos pos, String block) {
+		return "execute in " + level.identifier() + " run setblock " + pos.getX() + " " + pos.getY() + " " + pos.getZ()
+				+ " minecraft:" + block;
+	}
+
+	static boolean isPortal(TestServerContext server, ResourceKey<Level> level, BlockPos pos) {
+		return server.computeOnServer(s -> s.getLevel(level).getBlockState(pos).is(Blocks.NETHER_PORTAL));
+	}
+
+	static void teleport(TestServerContext server, ResourceKey<Level> level, double x, double y, double z) {
+		server.runCommand("execute in " + level.identifier() + " run tp " + PLAYER + " " + x + " " + y + " " + z);
+	}
+
+	/** ポータルブロックの中に立たせる。 */
+	static void stepInto(TestServerContext server, ResourceKey<Level> level, BlockPos portal) {
+		teleport(server, level, portal.getX() + 0.5, portal.getY(), portal.getZ() + 0.5);
 	}
 
 	// ---- 判定 ----

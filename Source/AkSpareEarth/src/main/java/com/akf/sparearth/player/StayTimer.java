@@ -3,7 +3,6 @@ package com.akf.sparearth.player;
 import com.akf.sparearth.command.SpareEarthPermissions;
 import com.akf.sparearth.config.ConfigManager;
 import com.akf.sparearth.config.SpareEarthConfig;
-import com.akf.sparearth.data.WorldStatus;
 import com.akf.sparearth.text.Messages;
 import com.akf.sparearth.world.ResourceWorldManager;
 import net.minecraft.server.level.ServerBossEvent;
@@ -86,7 +85,7 @@ public final class StayTimer {
 	}
 
 	private boolean hasGeneration() {
-		return manager.status() == WorldStatus.ACTIVE || manager.status() == WorldStatus.PENDING_DELETE;
+		return manager.status().exists();
 	}
 
 	/**

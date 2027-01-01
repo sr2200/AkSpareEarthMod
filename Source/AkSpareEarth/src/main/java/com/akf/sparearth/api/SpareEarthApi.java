@@ -2,7 +2,6 @@ package com.akf.sparearth.api;
 
 import com.akf.sparearth.ModConstants;
 import com.akf.sparearth.player.EntryResult;
-import com.akf.sparearth.player.EntrySource;
 import com.akf.sparearth.player.LeaveReason;
 import com.akf.sparearth.world.ApiBridge;
 import com.akf.sparearth.world.ResourceDimension;
@@ -106,7 +105,7 @@ public final class SpareEarthApi {
 			return CompletableFuture.completedFuture(ResourceEntryResult.FAILED);
 		}
 		CompletableFuture<EntryResult> done = new CompletableFuture<>();
-		m.entryService().enter(player, EntrySource.API, Math.max(0, extraStay.toMillis()), done);
+		m.entryService().enter(player, Math.max(0, extraStay.toMillis()), done);
 		return done.thenApply(ApiBridge::result);
 	}
 
