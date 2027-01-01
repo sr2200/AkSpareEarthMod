@@ -23,6 +23,7 @@
 - 資源ワールド・資源ネザー・資源エンドは、作ってから **1 日**（実時間）残るようになりました。それまでは何回でも入り直せて、死んで落とした物も取りに戻れます（設定 `deletionTiming`・`netherDeletionTiming`・`endDeletionTiming` の既定を `ON_EMPTY` から `INTERVAL` に）。前から使っている設定ファイルの値は変わりません。前のように「全員出たら消える」がよければ `ON_EMPTY` にしてください
 - 滞在時間は、同じ世代に入り直すと続きから数えるようになりました。外にいる間に、同じだけ回復します（設定 `stayCarryOver`・`stayRecoveryPercent`。`stayCarryOver` を `false` にすると前と同じ）
 
+- Mod のアイコンを、入場用ポータルと地球の絵に変えました
 - 設定を 2 つ減らしました：`announceSeed`（シード値は、管理者が `/akspareearth info` で見られます）と `enterCooldownSeconds`（入り直しても滞在時間は続きから数えるので、無くても困りません）。設定ファイルに残っていても、そのまま遊べます
 - 資源ワールドの名前（設定 `worldName` などと `/akspareearth name`）は 32 文字までになりました（前は 64 文字まで。長いとボスバーが画面からはみ出すため）。設定の名前が 32 文字を超えていると、既定の名前に戻ります
 
