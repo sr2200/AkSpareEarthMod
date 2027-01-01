@@ -21,6 +21,9 @@
 			"com.akf.sparearth.gametest.LifecycleGameTest",
 			"com.akf.sparearth.gametest.PortalRulesGameTest",
 			"com.akf.sparearth.gametest.DimensionRulesGameTest",
+			"com.akf.sparearth.gametest.EndRulesGameTest",
+			"com.akf.sparearth.gametest.RecoveryGameTest",
+			"com.akf.sparearth.gametest.JourneyMapGameTest",
 			"com.akf.sparearth.gametest.LooksGameTest"
 		]
 	},
