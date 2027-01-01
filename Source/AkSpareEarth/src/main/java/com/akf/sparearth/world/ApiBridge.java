@@ -45,7 +45,6 @@ public final class ApiBridge {
 			case PREPARING -> ResourceEntryResult.PREPARING;
 			case DELETING -> ResourceEntryResult.CLOSED;
 			case DISABLED -> ResourceEntryResult.DISABLED;
-			case COOLDOWN -> ResourceEntryResult.COOLDOWN;
 			case STAY_USED_UP -> ResourceEntryResult.STAY_USED_UP;
 			case FAILED -> ResourceEntryResult.FAILED;
 		};

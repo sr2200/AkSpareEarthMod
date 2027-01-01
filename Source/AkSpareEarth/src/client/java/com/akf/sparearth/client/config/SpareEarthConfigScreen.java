@@ -92,9 +92,6 @@ public final class SpareEarthConfigScreen {
 		entry.option(intOption("stayRecoveryPercent", "外にいる間に滞在時間が回復する割合（%）",
 				"持ち越すとき、外にいる時間のこの割合だけ残りの滞在時間が戻る。100 で外の 1 分につき 1 分、0 で次の世代まで戻らない",
 				0, 10000, defaults.stayRecoveryPercent, () -> edit.stayRecoveryPercent, v -> edit.stayRecoveryPercent = v));
-		entry.option(intOption("enterCooldownSeconds", "入場のクールダウン（秒）",
-				"一度入場してから次に入場できるまでの秒数",
-				0, 86400, defaults.enterCooldownSeconds, () -> edit.enterCooldownSeconds, v -> edit.enterCooldownSeconds = v));
 		entry.option(intOption("spawnSpreadRadius", "出現位置をずらす距離",
 				"入場するたびに、帰還用ポータルの位置から最大この距離（ブロック）までずらして出現させる。0 なら毎回帰還用ポータルの前に出る",
 				0, 10000, defaults.spawnSpreadRadius, () -> edit.spawnSpreadRadius, v -> edit.spawnSpreadRadius = v));
@@ -130,9 +127,6 @@ public final class SpareEarthConfigScreen {
 		other.option(boolOption("allowPortals", "資源ワールドでポータルを使える",
 				"オフなら、資源ワールドのネザーポータル・エンドポータルに入っても移動しない",
 				defaults.allowPortals, () -> edit.allowPortals, v -> edit.allowPortals = v));
-		other.option(boolOption("announceSeed", "作成時にシード値をチャットに出す",
-				"世代を作ったときにシード値をチャットに出す（ログには常に出る）",
-				defaults.announceSeed, () -> edit.announceSeed, v -> edit.announceSeed = v));
 		other.option(boolOption("disableJourneyMap", "資源ワールドで JourneyMap の地図を使えなくする",
 				"JourneyMap のサーバー設定に、資源ワールドの地図・ミニマップを無効にする値を書き込む。オフにしても書き込んだ値は戻さない",
 				defaults.disableJourneyMap, () -> edit.disableJourneyMap, v -> edit.disableJourneyMap = v));

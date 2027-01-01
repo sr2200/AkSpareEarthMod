@@ -47,7 +47,6 @@ class ResourceWorldStateTest {
 		s.returnPortal = new BlockPos(11, 65, -21);
 		s.pendingNotify.put(a, ReturnKind.RESPAWN_POINT);
 		s.entryPoints.put(b, new EntryPoint(Level.NETHER, new Vec3(1.5, 70, -2.5), 90f, -10f));
-		s.lastEntry.put(a, 123L);
 		s.customName = "採掘場";
 		s.terrainPreset = "minecraft:amplified";
 		s.theme = "rugged";
@@ -66,7 +65,6 @@ class ResourceWorldStateTest {
 		assertEquals(new BlockPos(11, 65, -21), r.returnPortal);
 		assertEquals(ReturnKind.RESPAWN_POINT, r.pendingNotify.get(a));
 		assertEquals(new EntryPoint(Level.NETHER, new Vec3(1.5, 70, -2.5), 90f, -10f), r.entryPoints.get(b));
-		assertEquals(123L, r.lastEntry.get(a));
 		assertEquals("採掘場", r.customName);
 		assertEquals("minecraft:amplified", r.terrainPreset);
 		assertEquals("rugged", r.theme);
@@ -80,7 +78,6 @@ class ResourceWorldStateTest {
 		ResourceWorldState r = decode(encode(new ResourceWorldState()));
 		UUID id = UUID.randomUUID();
 		r.pendingNotify.put(id, ReturnKind.WORLD_SPAWN);
-		r.lastEntry.put(id, 1L);
 		r.entryPoints.put(id, new EntryPoint(Level.OVERWORLD, Vec3.ZERO, 0f, 0f));
 		r.stays.put(id, StayRecord.EMPTY);
 		assertEquals(1, r.pendingNotify.size());
@@ -105,7 +102,6 @@ class ResourceWorldStateTest {
 		assertTrue(r.stays.isEmpty());
 		assertTrue(r.pendingNotify.isEmpty());
 		assertTrue(r.entryPoints.isEmpty());
-		assertTrue(r.lastEntry.isEmpty());
 	}
 
 	@Test

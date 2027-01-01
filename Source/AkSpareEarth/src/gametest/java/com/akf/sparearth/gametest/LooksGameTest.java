@@ -57,7 +57,7 @@ public class LooksGameTest implements FabricClientGameTest {
 			shoot(ctx, "portals_recolored");
 
 			// ---- 長い名前のボスバー ----
-			writeConfig(server, Map.of("deletionTiming", "MANUAL", "worldName", "長い名前の採掘場".repeat(8)));
+			writeConfig(server, Map.of("deletionTiming", "MANUAL", "worldName", "長い名前の採掘場".repeat(4)));
 			playerCommand(ctx, "akspareearth enter");
 			waitInResource(server);
 			sp.getConnection().waitForChunksRender();

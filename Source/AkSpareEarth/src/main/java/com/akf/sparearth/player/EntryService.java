@@ -2,8 +2,6 @@ package com.akf.sparearth.player;
 
 import com.akf.sparearth.AKSpareEarth;
 import com.akf.sparearth.ModConstants;
-import com.akf.sparearth.config.ConfigManager;
-import com.akf.sparearth.config.SpareEarthConfig;
 import com.akf.sparearth.data.ResourceWorldState;
 import com.akf.sparearth.data.WorldStatus;
 import com.akf.sparearth.portal.ReturnPortal;
@@ -35,7 +33,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 入場・退出（詳細設計 6章）。コマンドとポータルの共通入口。次元（資源ワールド・資源ネザー）ごとに 1 つ。
- * 権限の確認はコマンド側で行う。クールダウン・状態の確認・ワールドの生成・出現位置の決定はここで行う。
+ * 権限の確認はコマンド側で行う。状態・滞在時間の確認・ワールドの生成・出現位置の決定はここで行う。
  */
 public final class EntryService {
 	/** 出現位置が見つからなかったときに足場を置く高さ（基本設計 4.1）。 */
@@ -103,7 +101,6 @@ public final class EntryService {
 
 	private EntryResult request(ServerPlayer player, long extraStayMs, CompletableFuture<EntryResult> done) {
 		ResourceWorldState state = manager.state();
-		SpareEarthConfig config = ConfigManager.get();
 		UUID uuid = player.getUUID();
 		Component name = manager.displayName();
 
@@ -124,15 +121,6 @@ public final class EntryService {
 		if (!manager.acceptsEntry()) {
 			player.sendSystemMessage(Messages.rebuilding(name));
 			return EntryResult.DELETING;
-		}
-		long now = System.currentTimeMillis();
-		Long last = state.lastEntry.get(uuid);
-		if (config.enterCooldownSeconds > 0 && last != null) {
-			long remainingMs = last + config.enterCooldownSeconds * 1000L - now;
-			if (remainingMs > 0) {
-				player.sendSystemMessage(Messages.cooldown((remainingMs + 999) / 1000));
-				return EntryResult.COOLDOWN;
-			}
 		}
 		long wait = manager.stayTimer().waitBeforeEntry(player, extraStayMs);
 		if (wait != 0) {
@@ -296,7 +284,6 @@ public final class EntryService {
 		}
 		// 乗り物から降りたあとの、転送の直前の位置を記録する
 		state.entryPoints.put(uuid, EntryPoint.of(player));
-		state.lastEntry.put(uuid, System.currentTimeMillis());
 		state.setDirty();
 		if (extraStayMs > 0) {
 			manager.stayTimer().extend(player, extraStayMs);
